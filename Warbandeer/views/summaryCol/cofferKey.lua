@@ -22,16 +22,18 @@ table.insert(
       local keys = t.currency.RestoredCofferKey or 0
       local shards = t.currency.CofferKeyShard
       local shardQty = shards and shards.quantity or 0
-      -- known 0 at max level reads as a muted em-dash; below-max stays empty
-      if keys == 0 and shardQty == 0 then
+      -- known 0 at max level reads as a muted em-dash; below-max stays empty. A weekly-capped
+      -- character holding 0 (spent the shards, 600/600 earned) still renders, in capped red.
+      if keys == 0 and shardQty == 0 and not (shards and shards.capped) then
         return t.basic.level >= ns.wow.maxLevel and ns.ZeroDash or ""
       end
       local tipColor   = shards and shards.capped and ns.CappedColor or ns.UncappedColor
       local heldLine   = keys .. " keys, " .. shardQty .. " shards"
       local earnedLine = "Earned this week: " .. (shards and shards.earned or 0)
         .. "/" .. (shards and shards.weeklyMax or 600)
+      local total = keys + shardQty / 100
       return {
-        text = ("%.2f"):format(keys + shardQty / 100),
+        text = total == 0 and "0" or ("%.2f"):format(total),
         justifyH = ui.justify.Right,
         fontInfo = ns.theme.fonts.number,
         color = tipColor,

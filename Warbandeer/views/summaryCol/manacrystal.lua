@@ -22,8 +22,9 @@ table.insert(
       if type(c) == "number" then
         return c > 0 and {text = c, justifyH = ui.justify.Center} or ""
       end
-      -- known 0 at max level reads as a muted em-dash; below-max stays empty
-      if not c or c.quantity == 0 then
+      -- known 0 at max level reads as a muted em-dash; below-max stays empty. (Held 0 but the
+      -- week's cap earned — spent and done — still renders, in capped red.)
+      if not c or (c.quantity == 0 and not c.capped) then
         return t.basic.level >= ns.wow.maxLevel and ns.ZeroDashC or ""
       end
       local tipLine  = c.earned .. "/" .. c.max
