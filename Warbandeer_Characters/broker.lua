@@ -77,6 +77,7 @@ ns.LAST_SUNDAY_RESET = LAST_SUNDAY_RESET
 ---@field missing MissingDescriptor|false|(fun(toon: Character, value: any): string|string[]|nil)?
 ---@field reset? fun(self: BrokerField, toon: Character): any
 ---@field resetOn string?
+---@field seasonal boolean? saved value is a table tagged with the `id` it was read under; see Broker:DropStale
 ---@field [string] any
 
 ---@class Broker
@@ -163,6 +164,23 @@ function Broker:Update(toon)
   end
 end
 
+---Drop saved values of `seasonal` fields that were read under a different currency id than the
+---field's current one (or carry no id, i.e. predate tagging): they belong to a past season, and
+---keeping them would show an unplayed character as holding the new season's currency. The value
+---returns on that character's next scan. Wholly derived from `field.id`, so a season change needs
+---no extra step.
+---@param toon Character
+function Broker:DropStale(toon)
+  local data = toon[self.name]
+  if not self.fields or not data then return end
+  for name, field in pairs(self.fields) do
+    if field.seasonal then
+      local v = data[name]
+      if v ~= nil and (type(v) ~= "table" or v.id ~= field.id) then data[name] = nil end
+    end
+  end
+end
+
 ---Reset every field whose `resetOn` matches the given cadence.
 ---@param type integer reset cadence: ns.RESET_SUNDAY, ns.RESET_DAILY, or ns.RESET_WEEKLY
 ---@param toon Character
@@ -233,6 +251,12 @@ end
 function ns:InitBrokers()
   for _,name in ipairs(self.brokerOrder) do
     self.brokers[name]:Init(self.currentData)
+  end
+
+  for _, t in pairs(self.db.characters) do
+    for _, name in ipairs(self.brokerOrder) do
+      self.brokers[name]:DropStale(t)
+    end
   end
 
   self:ApplyResets()
