@@ -17,7 +17,8 @@ local function formatCrest(c, t)
   if type(c) == "number" then
     return c > 0 and {text = c, justifyH = ui.justify.Right} or zero
   end
-  if c.quantity == 0 then return zero end
+  -- held 0 but the weekly cap earned (spent and done) still renders, in capped red
+  if c.quantity == 0 and not c.capped then return zero end
   -- No cell tooltip: the count + cap color already convey everything the
   -- per-cell breakdown did. Header tooltip still explains the column.
   return {
