@@ -6,7 +6,7 @@
 //! Everything except the column ORDER is data-driven. Column names and icons come from the
 //! bundled `CurrencyTypes` extract, joined through `currencyFields` — the broker's field-name →
 //! currency-id map, which is the only thing that connects a save's `toon.currency.HeroDawncrest`
-//! to the bundle's `"3345"`. Nothing here hand-maintains a currency list.
+//! to the bundle's `"3445"`. Nothing here hand-maintains a currency list.
 
 use crate::model::{CharDb, Character, CurrencyValue, GOLD_FIELD};
 use crate::staticdata::StaticData;
@@ -254,7 +254,7 @@ mod tests {
         let cases = [
             // {quantity, max, capped} — Catalyst
             r#"{"quantity": 4, "max": 6, "capped": false}"#,
-            // {quantity, earned, max, capped} — the dawncrests
+            // {quantity, earned, max, capped} — the crests
             r#"{"quantity": 90, "earned": 90, "max": 90, "capped": true}"#,
             // {quantity, earned, weeklyMax, capped} — CofferKeyShard
             r#"{"quantity": 120, "earned": 120, "weeklyMax": 600, "capped": false}"#,
