@@ -65,8 +65,8 @@ known yet; `onEnter` renders the breakdown tooltip (header = currency icon + nam
   `OnShow`/`OnHide` hooks; its own driver frame registers `CURRENCY_DISPLAY_UPDATE` only while the
   Orders page is shown.
 - **Spellbook page** (`ns.UpdateBookBadges`): `ContinueOnAddOnLoaded("Blizzard_ProfessionsBook")`
-  → `hooksecurefunc("ProfessionsBookFrame_Update", …)`. Iterates `PrimaryProfession1/2` +
-  `SecondaryProfession1/2/3`, reads `frame.skillLine` (stamped by Blizzard's `FormatProfession`),
+  → `hooksecurefunc("ProfessionsBookFrame_Update", …)` (12.1.7+: `hooksecurefunc(ProfessionsBookFrame, "Update", …)`, the global was folded into the mixin). Iterates `PrimaryProfession1/2` +
+  `SecondaryProfession1/2/3` (12.1.7+: keys on `ProfessionsBookFrame.ProfessionsContentFrame`, no longer globals), reads `frame.skillLine` (stamped by Blizzard's `FormatProfession`),
   one badge per frame (`frame.soiArtisanBadge`) anchored under **`SpellButton1`**'s `spellString`
   label — always the profession's recipe-log / craft opener ("Inscription", "Herbalism Journal").
   `SpellButton2`, when shown, is the gathering *passive* ("Herb Gathering"), so it must **not** be
