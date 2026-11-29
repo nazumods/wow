@@ -93,3 +93,24 @@ describe("Summary currency columns at a held 0", function()
     end)
   end
 end)
+
+-- The crest columns track the CURRENT season's crests (Mistcrest, 12.1), not last season's Dawncrest.
+describe("Summary crest columns season naming", function()
+  after_each(function() wb.restoreGlobals() end)
+
+  it("label and tooltip name the Mistcrest", function()
+    local ns = wb.loadFlavored("retail", { "views/SummaryColumns.lua", "views/summaryCol/crests.lua" },
+                               { ns = { wow = { maxLevel = 90 } } })
+    local seen = {}
+    for _, c in ipairs(ns.SummaryColumns) do
+      if c.key == "heroCrest" or c.key == "mythCrest" then
+        seen[c.key] = c
+        assert.is_nil(c.label:find("Dawncrest"))
+        assert.is_truthy(c.label:find("Mistcrest"))
+        assert.is_truthy(c.tooltip[2]:find(c.label, 1, true))
+      end
+    end
+    assert.equals("Hero Mistcrest", seen.heroCrest.label)
+    assert.equals("Myth Mistcrest", seen.mythCrest.label)
+  end)
+end)

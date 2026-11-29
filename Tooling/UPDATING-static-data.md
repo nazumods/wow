@@ -20,7 +20,7 @@ reconstruct them.
 
 `currencyFields` maps the currency broker's hand-written field names to currency ids
 ([#884](https://github.com/nazumods/wow/issues/884)). A save stores `toon.currency.HeroDawncrest`;
-this bundle stores currency `"3345"`; nothing in SavedVariables carries the link, and it exists
+this bundle stores currency `"3445"`; nothing in SavedVariables carries the link, and it exists
 only inline in `Warbandeer_Characters/data/currency.lua` as an `id` on each field. Parsing it
 from there keeps one source of truth, and the `currency.id` lint rule guards the coupling —
 the same arrangement `achievementGroups` uses. `gold` is deliberately absent: it is `GetMoney()`
