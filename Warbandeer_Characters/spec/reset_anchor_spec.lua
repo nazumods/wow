@@ -49,7 +49,7 @@ describe("Warbandeer_Characters InitBrokers weekly reset", function()
   ---Fresh ns carrying one counting broker and a db whose stored lastReset is `stored`.
   local function init(ns, stored)
     resets = 0
-    ns.brokers.counter = { Init = function() end, Reset = function(_, cadence)
+    ns.brokers.counter = { Init = function() end, DropStale = function() end, Reset = function(_, cadence)
       if cadence == ns.RESET_WEEKLY then resets = resets + 1 end
     end }
     ns.brokerOrder = { "counter" }
