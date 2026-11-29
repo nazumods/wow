@@ -66,11 +66,96 @@ describe("crest season change", function()
     assert.is_nil(t.currency.MythDawncrest)
   end)
 
-  it("drops untagged legacy entries, table or bare number", function()
+  it("drops untagged legacy entries, table or bare number, with no played-time record", function()
     local t = toon({ HeroDawncrest = { quantity = 50 }, MythDawncrest = 7 })
     currency:DropStale(t)
     assert.is_nil(t.currency.HeroDawncrest)
     assert.is_nil(t.currency.MythDawncrest)
+  end)
+
+  describe("untagged saves from before tagging (legacy)", function()
+    local function played(day) return { playtime = { byDay = { ["2026-11-01"] = 60, [day] = 60 } } } end
+    local function legacyToon(day)
+      local t = played(day)
+      t.currency = { HeroDawncrest = { quantity = 50 }, MythDawncrest = { quantity = 9 } }
+      currency:Init(t)
+      return t
+    end
+
+    it("keeps and tags an entry from a character last played on/after the Mistcrest switch", function()
+      local t = legacyToon("2026-11-29")
+      currency:DropStale(t)
+      assert.equal(50, t.currency.HeroDawncrest.quantity)
+      assert.equal(currency.fields.HeroDawncrest.id, t.currency.HeroDawncrest.id)
+      assert.equal(currency.fields.MythDawncrest.id, t.currency.MythDawncrest.id)
+    end)
+
+    it("takes the most recent played day, not the first key it meets", function()
+      local t = legacyToon("2026-12-02")
+      t.playtime.byDay["2026-08-19"] = 60
+      currency:DropStale(t)
+      assert.equal(50, t.currency.HeroDawncrest.quantity)
+    end)
+
+    it("drops an entry from a character last played before the switch (Dawncrest counts)", function()
+      local t = legacyToon("2026-11-28")
+      currency:DropStale(t)
+      assert.is_nil(t.currency.HeroDawncrest)
+      assert.is_nil(t.currency.MythDawncrest)
+    end)
+
+    it("drops an untagged entry when the character has no played-time record", function()
+      for _, p in ipairs({ {}, { playtime = {} }, { playtime = { byDay = {} } } }) do
+        p.currency = { HeroDawncrest = { quantity = 50 } }
+        currency:Init(p)
+        currency:DropStale(p)
+        assert.is_nil(p.currency.HeroDawncrest)
+      end
+    end)
+
+    it("still drops a bare number, whenever the character was played", function()
+      local t = played("2026-11-29")
+      t.currency = { HeroDawncrest = 7 }
+      currency:Init(t)
+      currency:DropStale(t)
+      assert.is_nil(t.currency.HeroDawncrest)
+    end)
+
+    it("still drops a tagged entry from another season, however recently played", function()
+      local t = played("2026-11-29")
+      t.currency = { HeroDawncrest = { id = 3345, quantity = 50 } }
+      currency:Init(t)
+      currency:DropStale(t)
+      assert.is_nil(t.currency.HeroDawncrest)
+    end)
+
+    it("a later season drops the tagged legacy entry with no edit to `legacy`", function()
+      local t = legacyToon("2026-11-29")
+      currency:DropStale(t) -- tagged with the Mistcrest id
+      currency.fields.HeroDawncrest.id = 9001 -- 12.2
+      currency:DropStale(t)
+      assert.is_nil(t.currency.HeroDawncrest)
+    end)
+
+    it("an untagged entry is not carried into a later season either", function()
+      local t = legacyToon("2026-11-29")
+      currency.fields.HeroDawncrest.id = 9001 -- 12.2 ships before this character is ever scanned
+      currency:DropStale(t)
+      assert.is_nil(t.currency.HeroDawncrest)
+    end)
+
+    it("InitBrokers keeps the current-season entries of a character played since, drops older ones", function()
+      ns.ApplyResets = function() end
+      ns.ScheduleResets = function() end
+      ns.brokerOrder = { "currency" }
+      local me = { currency = {}, playtime = { byDay = { ["2026-11-29"] = 1 } } }
+      local recent = legacyToon("2026-11-29")
+      local old = legacyToon("2026-11-20")
+      ns.currentData, ns.db = me, { characters = { me = me, recent = recent, old = old } }
+      ns:InitBrokers()
+      assert.equal(50, recent.currency.HeroDawncrest.quantity)
+      assert.is_nil(old.currency.HeroDawncrest)
+    end)
   end)
 
   it("leaves non-seasonal currencies and a toon with no currency table alone", function()

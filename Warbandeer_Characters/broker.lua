@@ -78,6 +78,7 @@ ns.LAST_SUNDAY_RESET = LAST_SUNDAY_RESET
 ---@field reset? fun(self: BrokerField, toon: Character): any
 ---@field resetOn string?
 ---@field seasonal boolean? saved value is a table tagged with the `id` it was read under; see Broker:DropStale
+---@field legacy { id: integer, since: string }? with `seasonal`: untagged saves from a character last played on/after `since` ("YYYY-MM-DD") were read under `id`; see Broker:DropStale
 ---@field [string] any
 
 ---@class Broker
@@ -164,18 +165,43 @@ function Broker:Update(toon)
   end
 end
 
+---The latest local calendar day ("YYYY-MM-DD") a character was logged in, from its per-day played-time
+---buckets (data/playtime.lua), or nil when it has none (never seen since those buckets existed).
+---@param toon Character
+---@return string?
+local function lastPlayedDay(toon)
+  local byDay = toon.playtime and toon.playtime.byDay
+  local last
+  if type(byDay) == "table" then
+    for day in pairs(byDay) do
+      if type(day) == "string" and (not last or day > last) then last = day end
+    end
+  end
+  return last
+end
+
 ---Drop saved values of `seasonal` fields that were read under a different currency id than the
----field's current one (or carry no id, i.e. predate tagging): they belong to a past season, and
----keeping them would show an unplayed character as holding the new season's currency. The value
----returns on that character's next scan. Wholly derived from `field.id`, so a season change needs
----no extra step.
+---field's current one: they belong to a past season, and keeping them would show an unplayed character
+---as holding the new season's currency. The value returns on that character's next scan. Wholly derived
+---from `field.id`, so a season change needs no extra step.
+---
+---An entry with no `id` predates tagging. When the field declares `legacy = { id, since }` and the
+---character was last logged in on or after `since` (the first day the addon read `legacy.id`), the entry
+---was read under `legacy.id`: it is tagged with it in place -- so it then survives only while `legacy.id`
+---is still the field's id -- rather than dropped. Anything else untagged (an older save, a bare number, a
+---character with no played-time record) is dropped.
 ---@param toon Character
 function Broker:DropStale(toon)
   local data = toon[self.name]
   if not self.fields or not data then return end
+  local played
   for name, field in pairs(self.fields) do
     if field.seasonal then
       local v = data[name]
+      if type(v) == "table" and v.id == nil and field.legacy then
+        played = played or lastPlayedDay(toon) or ""
+        if played >= field.legacy.since then v.id = field.legacy.id end
+      end
       if v ~= nil and (type(v) ~= "table" or v.id ~= field.id) then data[name] = nil end
     end
   end

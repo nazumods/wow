@@ -78,11 +78,16 @@ Currency.fields = {
   -- Use the maxQty-100 variant of each pair in the CurrencyTypes bundle, not the maxQty-0 one.
   -- Each saved entry carries the `id` it was read from; Broker:DropStale discards entries whose id no
   -- longer matches (a character not seen since the previous season), so changing `id` here is the
-  -- whole reset -- no extra per-season step.
+  -- whole reset -- no extra per-season step. `legacy` is a one-off for saves made before entries were
+  -- tagged: the addon first read the Mistcrest ids on 2026-11-29 (#1166), so an untagged entry from a
+  -- character last logged in on/after that day is a Mistcrest count (tagged in place, not dropped); an
+  -- older one is a Dawncrest count (dropped). It is never edited for a later season: the tagged entry
+  -- then no longer matches `id` and is dropped like any other.
   HeroDawncrest = {
     missing = { label = "hero crest", maxLevel = true, order = 180 },
     id = 3445, -- Hero Mistcrest (season 2; Dawncrest was 3345)
     seasonal = true, -- saved entry is tagged with `id`; a different id (new season) is dropped, see Broker:DropStale
+    legacy = { id = 3445, since = "2026-11-29" },
     event = "CURRENCY_DISPLAY_UPDATE",
     eventFilter = function(self, _, currencyID) return currencyID == self.id end,
     get = function(self)
@@ -158,6 +163,7 @@ Currency.fields = {
     missing = { label = "myth crest", maxLevel = true, order = 190 },
     id = 3446, -- Myth Mistcrest (season 2; Dawncrest was 3347)
     seasonal = true, -- saved entry is tagged with `id`; a different id (new season) is dropped, see Broker:DropStale
+    legacy = { id = 3446, since = "2026-11-29" },
     event = "CURRENCY_DISPLAY_UPDATE",
     eventFilter = function(self, _, currencyID) return currencyID == self.id end,
     get = function(self)
