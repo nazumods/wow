@@ -165,7 +165,9 @@ end
 
 function ns.UpdateBookBadges()
   for _, name in ipairs(BOOK_FRAMES) do
-    local frame = _G[name]
+    -- 12.1.7 moved the five frames from globals onto ProfessionsBookFrame.ProfessionsContentFrame.
+    local content = ProfessionsBookFrame and ProfessionsBookFrame.ProfessionsContentFrame
+    local frame = content and content[name] or _G[name]
     local skillLineID = frame and frame.skillLine
     local currencyId = skillLineID and ns.ARTISAN_CURRENCIES[skillLineID]
     if frame then
@@ -263,7 +265,15 @@ end)
 EventUtil.ContinueOnAddOnLoaded("Blizzard_ProfessionsBook", function()
   -- FormatProfession stamps frame.skillLine on each profession frame; this hook fires after
   -- every page rebuild (open + profession change), so badges follow the displayed skills.
-  hooksecurefunc("ProfessionsBookFrame_Update", ns.UpdateBookBadges)
+  -- 12.1.7 turned the global ProfessionsBookFrame_Update into ProfessionsBookFrameMixin:Update,
+  -- which Blizzard calls as self:Update(), so hook the instance's copy. 12.1.5 has no mixin on
+  -- the frame, so fall back to the global. Instance first: a stray global of the old name on 12.1.7
+  -- would otherwise win the check and be hooked while never being called.
+  if ProfessionsBookFrame and type(ProfessionsBookFrame.Update) == "function" then
+    hooksecurefunc(ProfessionsBookFrame, "Update", ns.UpdateBookBadges)
+  elseif _G.ProfessionsBookFrame_Update then
+    hooksecurefunc("ProfessionsBookFrame_Update", ns.UpdateBookBadges)
+  end
   local driver = CreateFrame("Frame")
   driver:SetScript("OnEvent", function()
     if ProfessionsBookFrame and ProfessionsBookFrame:IsShown() then ns.UpdateBookBadges() end
