@@ -159,6 +159,13 @@ describe("currency mid-session refresh (#1048)", function()
 
   after_each(restoreGlobals)
 
+  -- Season 2 (12.1) crests: Hero/Myth Mistcrest, the maxQty-100 currency of each pair. Update with
+  -- the season (see the SEASON UPDATE note in currency.lua).
+  it("Hero/Myth crest fields track the Mistcrest currencies", function()
+    assert.equal(3445, fields.HeroDawncrest.id)
+    assert.equal(3446, fields.MythDawncrest.id)
+  end)
+
   for _, name in ipairs({ "HeroDawncrest", "MythDawncrest", "UntaintedManaCrystal", "CofferKeyShard",
                           "RestoredCofferKey", "FieldAccolade", "UnalloyedAbundance" }) do
     it(name .. " refreshes on its own CURRENCY_DISPLAY_UPDATE", function()

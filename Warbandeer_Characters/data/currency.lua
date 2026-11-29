@@ -71,9 +71,14 @@ Currency.fields = {
     event = "CURRENCY_DISPLAY_UPDATE",
     eventFilter = function(self, _, currencyID) return currencyID == self.id end,
   },
+  -- The crest fields keep their legacy "...Dawncrest" save keys across seasons: renaming one would orphan
+  -- saved data and the desktop app's field->id map. Only the currency id changes per season.
+  -- SEASON UPDATE: set `id` on HeroDawncrest + MythDawncrest to the new season's Hero/Myth crest
+  -- (Mistcrest 3445/3446, 12.1) and update CREST_SEASON in Warbandeer/views/summaryCol/crests.lua.
+  -- Use the maxQty-100 variant of each pair in the CurrencyTypes bundle, not the maxQty-0 one.
   HeroDawncrest = {
-    missing = { label = "hero dawncrest", maxLevel = true, order = 180 },
-    id = 3345,
+    missing = { label = "hero crest", maxLevel = true, order = 180 },
+    id = 3445, -- Hero Mistcrest (season 2; Dawncrest was 3345)
     event = "CURRENCY_DISPLAY_UPDATE",
     eventFilter = function(self, _, currencyID) return currencyID == self.id end,
     get = function(self)
@@ -145,8 +150,8 @@ Currency.fields = {
     end,
   },
   MythDawncrest = {
-    missing = { label = "myth dawncrest", maxLevel = true, order = 190 },
-    id = 3347,
+    missing = { label = "myth crest", maxLevel = true, order = 190 },
+    id = 3446, -- Myth Mistcrest (season 2; Dawncrest was 3347)
     event = "CURRENCY_DISPLAY_UPDATE",
     eventFilter = function(self, _, currencyID) return currencyID == self.id end,
     get = function(self)
