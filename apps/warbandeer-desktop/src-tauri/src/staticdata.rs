@@ -53,7 +53,7 @@ pub struct StaticData {
     #[serde(default)]
     pub currencies: HashMap<String, CurrencyMeta>,
     /// Which currency id each of the currency broker's FIELD NAMES means
-    /// (`"HeroDawncrest" -> 3345`). A save keys `toon.currency` by those names and carries the
+    /// (`"HeroDawncrest" -> 3445`). A save keys `toon.currency` by those names and carries the
     /// mapping nowhere, so without this the amounts join to nothing — see nazumods/wow#884.
     /// Parsed out of `Warbandeer_Characters/data/currency.lua`, the only place it exists.
     ///
