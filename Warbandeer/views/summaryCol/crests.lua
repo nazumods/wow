@@ -28,38 +28,30 @@ local function formatCrest(c, t)
   }
 end
 
--- Hero Dawncrest
-table.insert(
-  ns.SummaryColumns,
-  ns.SummaryColumn:new{
-    key = "heroCrest", label = "Hero Dawncrest",
-    iconPath    = CREST_ICON .. "crest_hero.tga",
-    iconColor   = CREST_TINT,
-    iconOffsetX = 8,
-    width = 30,
-    justifyH = ui.justify.Center,
-    tooltip = {"Hero Dawncrest", "Hero Dawncrest held. Red when weekly cap reached."},
-    getData = function(t)
-      if not t.currency then return "" end
-      return formatCrest(t.currency.HeroDawncrest, t)
-    end,
-  }
-)
+-- SEASON UPDATE: set CREST_SEASON to the new season's crest family name ("Mistcrest" = 12.1,
+-- season 2) and the Hero/Myth currency ids in Warbandeer_Characters/data/currency.lua. Labels and
+-- tooltips derive from it. The save field names keep their legacy "...Dawncrest" keys.
+local CREST_SEASON = "Mistcrest"
 
--- Myth Dawncrest
-table.insert(
-  ns.SummaryColumns,
-  ns.SummaryColumn:new{
-    key = "mythCrest", label = "Myth Dawncrest",
-    iconPath    = CREST_ICON .. "crest_myth.tga",
-    iconColor   = CREST_TINT,
-    iconOffsetX = 5,
-    width = 30,
-    justifyH = ui.justify.Center,
-    tooltip = {"Myth Dawncrest", "Myth Dawncrest held. Red when weekly cap reached."},
-    getData = function(t)
-      if not t.currency then return "" end
-      return formatCrest(t.currency.MythDawncrest, t)
-    end,
-  }
-)
+for _, def in ipairs({
+  { key = "heroCrest", tier = "Hero", field = "HeroDawncrest", icon = "crest_hero.tga", iconOffsetX = 8 },
+  { key = "mythCrest", tier = "Myth", field = "MythDawncrest", icon = "crest_myth.tga", iconOffsetX = 5 },
+}) do
+  local name = def.tier .. " " .. CREST_SEASON
+  table.insert(
+    ns.SummaryColumns,
+    ns.SummaryColumn:new{
+      key = def.key, label = name,
+      iconPath    = CREST_ICON .. def.icon,
+      iconColor   = CREST_TINT,
+      iconOffsetX = def.iconOffsetX,
+      width = 30,
+      justifyH = ui.justify.Center,
+      tooltip = {name, name .. " held. Red when weekly cap reached."},
+      getData = function(t)
+        if not t.currency then return "" end
+        return formatCrest(t.currency[def.field], t)
+      end,
+    }
+  )
+end

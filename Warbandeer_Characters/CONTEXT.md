@@ -288,8 +288,8 @@ currency = {
   gold,                                                -- GetMoney(), copper
   CofferKeyShard = { quantity, earned, weeklyMax, capped }?, -- (3310) weekly earn cap (capped = earned >= maxWeeklyQuantity, 600); RESET_WEEKLY
   Catalyst       = { quantity, max, capped }?,         -- Dawnlight Manaflux (3378), capped = bank full
-  HeroDawncrest  = { quantity, earned, max, capped },
-  MythDawncrest  = { quantity, earned, max, capped },
+  HeroDawncrest  = { id, quantity, earned, max, capped }, -- `id` = the currency id it was read under (season tag, see `seasonal`); Mistcrest 3445 since 12.1
+  MythDawncrest  = { id, quantity, earned, max, capped }, -- same tag; Mistcrest 3446
   NebulousVoidcore = { quantity, earned, max, capped }?,   -- (3418) season cap: totalEarned vs maxQuantity, grows +2/week
   UntaintedManaCrystal = { quantity, earned, max, capped }?, -- (3356) weekly-earn cap 250 (hard cap 1000); RESET_WEEKLY
   ShardOfDundun = { quantity, earned, max, weeklyMax, capped }?, -- (3376) earn 8/wk + hold 8 (both caps 8); capped = held >= max OR earned >= weeklyMax; empowers the Abundance world event; RESET_WEEKLY
@@ -474,11 +474,12 @@ Reset constants: `RESET_SUNDAY = 0`, `RESET_DAILY = 1`, `RESET_WEEKLY = 7`.
 
 ## How a Broker Field Works
 
-A `Broker` (from `broker.lua`) holds a `fields` table; each field is `{ get, event?, eventDelay?, eventHandler?, eventFilter?, maxLevel?, order?, resetOn?, reset? }`.
+A `Broker` (from `broker.lua`) holds a `fields` table; each field is `{ get, event?, eventDelay?, eventHandler?, eventFilter?, maxLevel?, order?, resetOn?, reset?, seasonal? }`.
 
 - **`get(self, toon, currentValue)`** computes the new value; `currentValue` lets a field merge into / preserve cached data (e.g. `professions.details`, `concentration.data`).
 - **`event`** (string or list) auto-registers a handler that re-runs `get`. With `eventDelay` set, that re-run is **debounced** via LibNAddOn's keyed reset-trailing `ns:debounce` (keyed `broker.field`): a burst of the event collapses to a single `get` once it settles `eventDelay` ms after the last event — not one scan per event. Without `eventDelay` the `get` runs synchronously on every event (only do this for rare events or behind an `eventFilter`). Provide a custom `eventHandler` for incremental updates (e.g. `quests.WWIRep` decrements `missing` rather than re-scanning) or tighter rate-limiting (e.g. `reputations`' self-trigger suppression + throttle).
 - **`maxLevel = true`** skips the field for sub-max-level characters (both in `refreshQueue` and `RefreshCurrentCharacterField`).
+- **`seasonal` / `Broker:DropStale(toon)`**: a `seasonal = true` field saves a table tagged `id = <currency id>`; `InitBrokers` runs `DropStale` over every saved character at login (before resets) and nils any entry whose `id` differs from the field's current `id`, or that has none (pre-tag saves, bare numbers) — except that a field's `legacy = { id, since }` tags in place (instead of dropping) an untagged table from a character whose latest `playtime.byDay` day is `>= since` (the first day the addon read `legacy.id`: Mistcrest, 2026-11-29, #1166), so counts saved between #1166 and the tagging survive; a character with no played-time record is dropped. `legacy` needs no edit for a later season (the tagged entry no longer matches the new `id`). Only `HeroDawncrest`/`MythDawncrest` use it: changing their `id` in `data/currency.lua` for a new crest season is the whole reset; a character not seen since shows the em dash until it logs in again. The desktop app ignores `id` and keeps showing old-season counts until that next login.
 - **`resetOn` / `reset`** clear/seed the field at the matching reset boundary (`InitBrokers` walks all characters at login when a boundary has passed). Fields with `resetOn` but no `reset` are nilled. The daily/weekly anchors are recomputed per login from the seconds-until APIs and can jitter by a second, so a reset only fires when the anchor advanced by more than `RESET_SLACK` (12h). The **Sunday** anchor (`RESET_SUNDAY`, used by `weeklies.DMF`) is derived from the epoch alone (`GetServerTime()` → UTC day-of-week math), never from `GetCurrentCalendarTime()` — that call returns a zeroed struct (`weekday=0`) when the calendar isn't warm yet at addon-load, which turned the old formula's `-(weekday-1)*day` into `+1 day` and pushed the anchor into the future, firing a spurious Sunday reset that wiped every character's DMF flag. The epoch-only anchor needs no calendar API, so it's always valid and identical across all realms/timezones. `InitBrokers` also clamps a stored future Sunday anchor (left by the old bug) back down without resetting, so the next genuine boundary still fires on schedule.
 - **`order`** sorts the scan within a broker (e.g. `basic.level` runs first so other fields can read it).
 

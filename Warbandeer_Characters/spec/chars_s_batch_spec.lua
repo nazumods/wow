@@ -211,7 +211,7 @@ describe("in-session reset (#1107)", function()
     _G.RequestRaidInfo = function() requested = requested + 1 end
     ns = { lua = { Class = libn.load().lua.Class } }
     assert(loadfile("Warbandeer_Characters/broker.lua"))("Warbandeer_Characters", ns)
-    ns.brokers.counter = { Init = noop, Reset = function(_, cadence, toon)
+    ns.brokers.counter = { Init = noop, DropStale = noop, Reset = function(_, cadence, toon)
       resets[#resets + 1] = cadence
       toon.reset = (toon.reset or 0) + 1
     end }

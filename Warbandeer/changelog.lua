@@ -6,6 +6,12 @@ local ns = select(2, ...)
 -- same conventional-commit grouping used for the GitHub/CurseForge release notes.
 ---@type { version: string, notes: string }[]
 ns.changelog = {
+  { version = "12.1.5-r10", notes = [==[
+### Bug Fixes
+- track Midnight season 2 Mistcrests instead of Dawncrests (#1166)
+- show a red 0 for weekly-capped currencies held at 0 (#1163)
+
+]==] },
   { version = "12.1.5-r9", notes = [==[
 ### Bug Fixes
 - widen Summary columns on Forever so headers fit (#1161)

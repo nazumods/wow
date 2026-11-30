@@ -308,7 +308,7 @@ if ($rows.Count -lt $MinRows) {
 
 # --- 2b. The currency broker's field -> id map -----------------------------
 # A save keys toon.currency by the broker's hand-written FIELD NAMES ("HeroDawncrest"), while
-# this bundle keys currencies by id ("3345"), and nothing in SavedVariables carries the mapping
+# this bundle keys currencies by id ("3445"), and nothing in SavedVariables carries the mapping
 # between them (nazumods/wow#884). That is exactly the gap achievementGroups exists to close —
 # a reader with no client cannot reconstruct it — so it is closed the same way: emitted from the
 # one file that already declares it, guarded by the currency.id rule in lint-stale-ids.ps1.

@@ -71,17 +71,32 @@ Currency.fields = {
     event = "CURRENCY_DISPLAY_UPDATE",
     eventFilter = function(self, _, currencyID) return currencyID == self.id end,
   },
+  -- The crest fields keep their legacy "...Dawncrest" save keys across seasons: renaming one would orphan
+  -- saved data and the desktop app's field->id map. Only the currency id changes per season.
+  -- SEASON UPDATE: set `id` on HeroDawncrest + MythDawncrest to the new season's Hero/Myth crest
+  -- (Mistcrest 3445/3446, 12.1) and update CREST_SEASON in Warbandeer/views/summaryCol/crests.lua.
+  -- Use the maxQty-100 variant of each pair in the CurrencyTypes bundle, not the maxQty-0 one.
+  -- Each saved entry carries the `id` it was read from; Broker:DropStale discards entries whose id no
+  -- longer matches (a character not seen since the previous season), so changing `id` here is the
+  -- whole reset -- no extra per-season step. `legacy` is a one-off for saves made before entries were
+  -- tagged: the addon first read the Mistcrest ids on 2026-11-29 (#1166), so an untagged entry from a
+  -- character last logged in on/after that day is a Mistcrest count (tagged in place, not dropped); an
+  -- older one is a Dawncrest count (dropped). It is never edited for a later season: the tagged entry
+  -- then no longer matches `id` and is dropped like any other.
   HeroDawncrest = {
-    missing = { label = "hero dawncrest", maxLevel = true, order = 180 },
-    id = 3345,
+    missing = { label = "hero crest", maxLevel = true, order = 180 },
+    id = 3445, -- Hero Mistcrest (season 2; Dawncrest was 3345)
+    seasonal = true, -- saved entry is tagged with `id`; a different id (new season) is dropped, see Broker:DropStale
+    legacy = { id = 3445, since = "2026-11-29" },
     event = "CURRENCY_DISPLAY_UPDATE",
     eventFilter = function(self, _, currencyID) return currencyID == self.id end,
     get = function(self)
       local info = GetCurrencyInfo(self.id)
-      if not info then return {quantity = 0, earned = 0, max = 0, capped = false} end
+      if not info then return {id = self.id, quantity = 0, earned = 0, max = 0, capped = false} end
       local earned = info.quantityEarnedThisWeek or 0
       local max    = info.maxWeeklyQuantity or 0
       return {
+        id       = self.id,
         quantity = info.quantity or 0,
         earned   = earned,
         max      = max,
@@ -92,7 +107,7 @@ Currency.fields = {
     reset = function(_, toon)
       local c = toon.currency and toon.currency.HeroDawncrest
       if not c then return nil end
-      return {quantity = c.quantity, earned = 0, max = c.max, capped = false}
+      return {id = c.id, quantity = c.quantity, earned = 0, max = c.max, capped = false}
     end,
   },
   NebulousVoidcore = {
@@ -145,16 +160,19 @@ Currency.fields = {
     end,
   },
   MythDawncrest = {
-    missing = { label = "myth dawncrest", maxLevel = true, order = 190 },
-    id = 3347,
+    missing = { label = "myth crest", maxLevel = true, order = 190 },
+    id = 3446, -- Myth Mistcrest (season 2; Dawncrest was 3347)
+    seasonal = true, -- saved entry is tagged with `id`; a different id (new season) is dropped, see Broker:DropStale
+    legacy = { id = 3446, since = "2026-11-29" },
     event = "CURRENCY_DISPLAY_UPDATE",
     eventFilter = function(self, _, currencyID) return currencyID == self.id end,
     get = function(self)
       local info = GetCurrencyInfo(self.id)
-      if not info then return {quantity = 0, earned = 0, max = 0, capped = false} end
+      if not info then return {id = self.id, quantity = 0, earned = 0, max = 0, capped = false} end
       local earned = info.quantityEarnedThisWeek or 0
       local max    = info.maxWeeklyQuantity or 0
       return {
+        id       = self.id,
         quantity = info.quantity or 0,
         earned   = earned,
         max      = max,
@@ -165,7 +183,7 @@ Currency.fields = {
     reset = function(_, toon)
       local c = toon.currency and toon.currency.MythDawncrest
       if not c then return nil end
-      return {quantity = c.quantity, earned = 0, max = c.max, capped = false}
+      return {id = c.id, quantity = c.quantity, earned = 0, max = c.max, capped = false}
     end,
   },
   UntaintedManaCrystal = {
