@@ -1,8 +1,8 @@
-## Interface: 120105, 16001
+## Interface: 120107, 16001
 ## Category: Shadows of UI
 ## Title: Cast Bars
 ## Author: Nazuraki
-## Version: 12.1.5-r3
+## Version: 12.1.7-r0
 ## IconTexture: Interface\Icons\spell_holy_borrowedtime
 ## SavedVariables: ShadowsOfUI_CastbarDB
 ## Dependencies: LibNAddOn, LibNUI

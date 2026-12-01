@@ -1,8 +1,8 @@
-## Interface: 120105, 16001
+## Interface: 120107, 16001
 ## Category: Warband
 ## Title: Warbandeer
 ## Author: Nazuraki
-## Version: 12.1.5-r10
+## Version: 12.1.7-r0
 ## IconTexture: Interface\Icons\inv_10_tailoring2_banner_green
 ## SavedVariables: WarbandeerDB
 ## AddonCompartmentFunc: Warbandeer_OnAddonCompartmentClick
