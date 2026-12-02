@@ -4,7 +4,6 @@ local max = math.max
 ---@type LibNUI
 local ui = ns.ui
 
-local insert = table.insert
 local Class, Frame, TableFrame, Texture = ns.lua.Class, ui.Frame, ui.TableFrame, ui.Texture
 local Colors = ns.Colors
 local theme = ns.theme
@@ -77,9 +76,7 @@ local ClassTable = Class(TableFrame, function(self)
     backdrop = TransparentBackdrop,
     color = Colors[self.classKey],
   })
-  local specIdx = {}
-  for i,spec in ipairs(self.specs) do
-    specIdx[spec] = i
+  for _, spec in ipairs(self.specs) do
     self:addCol({
       name = HeaderSpacer .. spec,
       width = 105,
@@ -89,57 +86,48 @@ local ClassTable = Class(TableFrame, function(self)
   end
   self:Width(#self.specs * 105 + self.headerWidth)
 
-  self.data = {}
+  self:Refill()
+end)
+
+-- (Re)build this class's name grid from the live roster. Run at construction and again each time
+-- the view shows, so a spec change or a new character appears without a /reload. Rows and cells are
+-- pooled (WoW frames are never collected): extra rows are added on demand, surplus ones hidden.
+function ClassTable:Refill()
+  local data = {}
   local counts = {}
-  local toons = ns.api.GetAllCharacters()
-  for _,t in pairs(toons) do
+  local specIdx = {}
+  for i, spec in ipairs(self.specs) do specIdx[spec] = i end
+  for _, t in pairs(ns.api.GetAllCharacters()) do
     if t.classKey == self.classKey and t.basic and t.basic.specialization then
       local spec = t.basic.specialization.active or t.basic.specialization.primary
       local idx = specIdx[spec]
       if idx then
         counts[idx] = (counts[idx] or 0) + 1
-        if counts[idx] > #self.data then
-          self:addRow({ backdrop = TransparentBackdrop })
-          insert(self.data, {})
-        end
-        self.data[counts[idx]][idx] = nameCell(t)
+        data[counts[idx]] = data[counts[idx]] or {}
+        data[counts[idx]][idx] = nameCell(t)
       end
     end
   end
+  self.data = data
+  -- rows[1] carries the class label; one more row than stacked characters (as built originally)
+  while #self.rows < #data + 1 do self:addRow({ backdrop = TransparentBackdrop }) end
   self:update()
-end)
+  self:ResizeRows(#data + 1)
+  -- a cell from an earlier fill that this one leaves empty must not keep showing its old name
+  for rowN, rowCells in pairs(self.cells) do
+    for colN, cell in pairs(rowCells) do
+      if not (data[rowN] and data[rowN][colN]) then cell:SetShown(false) end
+    end
+  end
+end
 
 local Classes = {"Priest", "Rogue", "Warrior", "Hunter", "Monk", "Evoker", "Paladin", "DeathKnight", "Mage", "Shaman", "Warlock", "DemonHunter", "Druid"}
 ---@class RoleView: Frame
 local RoleView = Class(Frame, function(self)
-  local widthMax = 20
-  local width = 20
-  local height = 20
-  local last = nil
-  local offsetY = -10
-  local n = 1
-  local rh = 0 -- max row height
-  for _,c in ipairs(Classes) do
-    if n > 3 then
-      n = 1
-      offsetY = offsetY - rh - 20
-      height = height + rh + 20
-      widthMax = max(widthMax, width)
-      width = 20
-      rh = 0
-      last = nil
-    end
-    self[c] = self:table(c, last and {last, ui.edge.TopRight, 20, 0} or {10, offsetY})
-    width = width + self[c]:Width() + 20
-    rh = max(rh, self[c]:Height())
-    last = self[c]
-    n = n + 1
+  for _, c in ipairs(Classes) do
+    self[c] = self:table(c, {10, 0})
   end
-  widthMax = max(widthMax, width)
-  height = height + rh
-
-  self:Width(widthMax)
-  self:Height(height)
+  self:_layout()
 end, {
   name = "roles",
 })
@@ -161,4 +149,41 @@ function RoleView:table(classKey, pos)
     classKey = classKey,
     specs = ns.wow.Specializations[classKey],
   }
+end
+
+-- Lay the class tables out three to a row, each row as tall as its tallest table, and size the
+-- view to fit. Re-run after a refill because a table's height follows its roster.
+function RoleView:_layout()
+  local widthMax, width, height = 20, 20, 20
+  local last, offsetY, n, rh = nil, -10, 1, 0
+  for _, c in ipairs(Classes) do
+    if n > 3 then
+      n = 1
+      offsetY = offsetY - rh - 20
+      height = height + rh + 20
+      widthMax = max(widthMax, width)
+      width = 20
+      rh = 0
+      last = nil
+    end
+    local t = self[c]
+    t:ClearAllPoints()
+    if last then t:TopLeft(last, ui.edge.TopRight, 20, 0) else t:TopLeft(10, offsetY) end
+    width = width + t:Width() + 20
+    rh = max(rh, t:Height())
+    last = t
+    n = n + 1
+  end
+  widthMax = max(widthMax, width)
+  height = height + rh
+  self:Width(widthMax)
+  self:Height(height)
+end
+
+-- Re-read the roster each time the view shows, so a spec change or a new character appears on the
+-- next open instead of waiting for a /reload.
+function RoleView:OnBeforeShow()
+  for _, c in ipairs(Classes) do self[c]:Refill() end
+  self:_layout()
+  if self.parent and self.parent.Fit then self.parent:Fit() end
 end

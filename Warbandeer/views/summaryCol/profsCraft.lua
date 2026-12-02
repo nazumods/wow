@@ -155,7 +155,7 @@ end
 -- (epic isn't part of the 100% goal).  With no quality data yet (recipes not
 -- re-scanned since capture shipped) it falls back to a plain, un-tiered line.
 local function craftHint(skillID, item, isCurrentExpac)
-  if not craftable or craftableDirty then buildCraftable() end
+  if not craftable then buildCraftable() end
   local itemID = item.link and tonumber(item.link:match("item:(%d+)"))
   if not itemID then return {} end
   local equipLoc = item.equipLoc or select(4, C_Item.GetItemInfoInstant(itemID))
@@ -210,7 +210,7 @@ end
 -- an apron is pointed at the toolbox line rather than a second apron.
 -- Returns a (possibly empty) list of tooltip lines.
 local function emptyHints(skillID, equipLoc, wornFamilies)
-  if not craftable or craftableDirty then buildCraftable() end
+  if not craftable then buildCraftable() end
   local function wanted(itemID, name)
     return not (wornFamilies and wornFamilies[familyKey(itemID, name)])
   end
@@ -253,7 +253,15 @@ end
 
 ---@class Warbandeer
 ---@field profsCol table  craft-hint helpers for the Professions summary column (see views/summaryCol/profsCraft.lua)
+-- Rebuild the warband craft index when it is missing or a recipe output wasn't cached yet. The
+-- tooltip calls this ONCE per hover; craftHint/emptyHints (called per line) only build it if it
+-- has never been built, so a dirty index no longer re-scans every character on each line.
+local function prepare()
+  if not craftable or craftableDirty then buildCraftable() end
+end
+
 ns.profsCol = {
+  prepare = prepare,
   familyKey = familyKey,
   craftHint = craftHint,
   emptyHints = emptyHints,
