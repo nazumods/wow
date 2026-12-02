@@ -143,6 +143,7 @@ Inspection/testing only (the data layer has no window):
 /wbb snapshot                 capture the current character now
 /wbb list                     list stored profiles
 /wbb restore <char> [specID]  restore a stored profile onto the current character
+/wbb undo                     revert the last restore (run it again to redo)
 /wbb forget <char> [specID]   delete profile(s)   (omit specID to forget the whole character)
 ```
 

@@ -5,7 +5,7 @@ local ns = select(2, ...)
 -- The UI lives in a separate addon that consumes WarbandeerBarsApi.
 
 ns:registerCommand("", nil, function()
-  ns.Print("Warbandeer Bars (headless profile tracker). Commands: snapshot | list | restore <char> [specID] | forget <char> [specID]")
+  ns.Print("Warbandeer Bars (headless profile tracker). Commands: snapshot | list | restore <char> [specID] | undo | forget <char> [specID]")
 end, "Show status")
 
 ns:registerCommand("snapshot", nil, function()
@@ -41,6 +41,11 @@ ns:registerCommand("restore", nil, function(_, args)
     ns.Print(("No profile for %s spec %d. Try /wbb list."):format(char, specID))
   end
 end, "Restore a stored profile to the current character")
+
+ns:registerCommand("undo", nil, function()
+  local _, why = ns.Undo()
+  if why == "none" then ns.Print("Nothing to undo: no restore has been made yet.") end
+end, "Undo the last restore")
 
 ns:registerCommand("forget", nil, function(_, args)
   local char, specStr = args:match("^(%S+)%s*(%S*)$")

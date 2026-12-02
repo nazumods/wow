@@ -123,4 +123,101 @@ describe("Warbandeer_Bars restore", function()
       assert.are.same({ "macro", MACRO_ID }, bar.slots[SLOT])
     end)
   end)
+
+  describe("undo", function()
+    -- capture stand-in that records the live bar as a profile ns.Restore can re-apply
+    local function liveCapture()
+      bar.env.IsPetActive = function() return false end  -- undo re-applies the pet bar section
+      ns.Capture = function(include, acct, char)
+        local slots = {}
+        for id, a in pairs(bar.slots) do slots[#slots + 1] = { id = id, type = a[1], index = a[2] } end
+        return { slots = slots, include = include, acct = acct, charMacros = char,
+          char = "Tester", specID = 250, spec = "Blood" }  -- char/specID: the profile identity Undo checks
+      end
+    end
+
+    it("saves the live setup, with every section, before a restore", function()
+      setup({ [SLOT] = { "spell", 1234 } })
+      liveCapture()
+      restore({ { id = SLOT + 1, type = "spell", index = 99 } })
+      local pre = ns.db.preRestore
+      assert.same({ bars = true, macros = true, bindings = true, petbar = true }, pre.include)
+      assert.is_true(pre.acct)
+      assert.is_true(pre.charMacros)
+      assert.same({ { id = SLOT, type = "spell", index = 1234 } }, pre.slots)
+    end)
+
+    it("does not save anything when the restore is refused in combat", function()
+      setup({ [SLOT] = { "spell", 1234 } })
+      bar.env.InCombatLockdown = function() return true end
+      restore({})
+      assert.is_nil(ns.db.preRestore)
+    end)
+
+    it("reports nothing to undo before any restore", function()
+      setup()
+      local undone, why = ns.Undo()
+      assert.is_false(undone)
+      assert.equal("none", why)
+      assert.same({}, ns.printed)
+    end)
+
+    it("refuses in combat without touching the bar or the saved setup", function()
+      setup({ [SLOT] = { "spell", 1234 } })
+      liveCapture()
+      restore({ { id = SLOT, type = "spell", index = 42 } })
+      local saved = ns.db.preRestore
+      bar.env.InCombatLockdown = function() return true end
+      ns.printed = {}
+      local undone, why = ns.Undo()
+      assert.is_false(undone)
+      assert.equal("combat", why)
+      assert.same({ "spell", 42 }, bar.slots[SLOT])
+      assert.equal(saved, ns.db.preRestore)
+      assert.same({ "Cannot undo during combat." }, ns.printed)
+    end)
+
+    it("refuses when the saved setup is from another character", function()
+      setup({ [SLOT] = { "spell", 1234 } })
+      liveCapture()
+      restore({ { id = SLOT, type = "spell", index = 42 } })
+      ns.CurrentProfileKey = function() return "Alt" end
+      local undone, why = ns.Undo()
+      assert.is_false(undone)
+      assert.equal("other", why)
+      assert.same({ "spell", 42 }, bar.slots[SLOT])
+    end)
+
+    it("refuses when the spec has changed since the restore", function()
+      setup({ [SLOT] = { "spell", 1234 } })
+      liveCapture()
+      restore({ { id = SLOT, type = "spell", index = 42 } })
+      ns.db.preRestore.specID = 251
+      local undone, why = ns.Undo()
+      assert.is_false(undone)
+      assert.equal("other", why)
+      assert.same({ "spell", 42 }, bar.slots[SLOT])
+    end)
+
+    it("puts the bar back after a restore that blanked and replaced slots", function()
+      setup({ [SLOT] = { "spell", 1234 }, [SLOT + 1] = { "spell", 5678 } })
+      liveCapture()
+      restore({ { id = SLOT, type = "spell", index = 42 } })
+      assert.same({ "spell", 42 }, bar.slots[SLOT])
+      assert.is_nil(bar.slots[SLOT + 1])  -- cleared as unused
+
+      assert.is_true(ns.Undo())
+      assert.same({ "spell", 1234 }, bar.slots[SLOT])
+      assert.same({ "spell", 5678 }, bar.slots[SLOT + 1])
+    end)
+
+    it("undoing twice redoes the restore", function()
+      setup({ [SLOT] = { "spell", 1234 } })
+      liveCapture()
+      restore({ { id = SLOT, type = "spell", index = 42 } })
+      ns.Undo()
+      ns.Undo()
+      assert.same({ "spell", 42 }, bar.slots[SLOT])
+    end)
+  end)
 end)

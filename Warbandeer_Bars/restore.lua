@@ -8,6 +8,8 @@ local GetSpellName  = C_Spell and C_Spell.GetSpellName  or _G.GetSpellName
 local PickupSpellBookItem = C_SpellBook and C_SpellBook.PickupSpellBookItem or _G.PickupSpellBookItem
 
 local MAX_BARS = 180
+local GetSpec     = (C_SpecializationInfo and C_SpecializationInfo.GetSpecialization)     or _G.GetSpecialization
+local GetSpecInfo = (C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo) or _G.GetSpecializationInfo
 
 -- 12.1.0 moved these out of the global namespace into Constants.MacroConsts; keep
 -- the runtime macro-restore math working on both old and new clients (see capture.lua).
@@ -381,6 +383,8 @@ local function ClearUnusedSlots(slots, barFilter)
   end
 end
 
+local UNDO_INCLUDE = { bars = true, macros = true, bindings = true, petbar = true }
+
 ---Apply a profile to the current character.
 ---@param profile table
 ---@param include table  keys: bars, bindings, macros, petbar, outfits
@@ -392,6 +396,10 @@ function ns.Restore(profile, include, silent, barFilter)
     ns.Print("Cannot restore during combat.")
     return
   end
+  -- Keep what is live now so /wbb undo can revert this restore. The change tracker re-saves the
+  -- result over this character+spec's own profile within seconds, so without this the pre-restore
+  -- setup would be gone for good.
+  ns.db.preRestore = ns.Capture(UNDO_INCLUDE, true, true)
   local overrides, flyouts = BuildSpellbookMaps()
 
   local slots = profile.slots or {}
@@ -417,4 +425,30 @@ function ns.Restore(profile, include, silent, barFilter)
   if include.petbar   then RestorePetBar(profile.petslots or {}) end
   -- outfits: equipment sets are account-wide; names in profile just confirm they exist
   if not silent then ns.Print("Bars restored.") end
+end
+
+---Revert the last restore by re-applying the setup saved just before it. The undo is itself a
+---restore, so it saves the state it replaces: a second /wbb undo redoes the restore.
+---db.preRestore is account-wide, so it is only re-applied on the character and spec it was taken on
+---(and never in combat, where ns.Restore would refuse): anywhere else it would stamp another
+---character's bars, macros and bindings over this one.
+---@return boolean undone
+---@return string? reason  "none" (nothing saved), "combat", or "other" (saved on another character/spec)
+function ns.Undo()
+  local pre = ns.db.preRestore
+  if not pre then return false, "none" end
+  if InCombatLockdown() then
+    ns.Print("Cannot undo during combat.")
+    return false, "combat"
+  end
+  local specIndex = GetSpec and GetSpec()
+  local specID = specIndex and GetSpecInfo and (GetSpecInfo(specIndex)) or 0
+  if pre.char ~= ns.CurrentProfileKey() or (pre.specID or 0) ~= specID then
+    ns.Print("Nothing to undo here: the last restore was made on " .. tostring(pre.char)
+      .. " (" .. tostring(pre.spec) .. ").")
+    return false, "other"
+  end
+  ns.Restore(pre, UNDO_INCLUDE, true)
+  ns.Print("Restore undone. /wbb undo again to redo it.")
+  return true
 end
