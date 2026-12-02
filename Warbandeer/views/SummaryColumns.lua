@@ -174,18 +174,18 @@ local isDMF = function()
   return found
 end
 
--- Append the DMF weekly column while the faire is open. The column spec is inserted
--- into ns.SummaryColumns only once, but addCol must run for *every* table — the
--- Alliance and Horde ClassSummary frames are built separately — so the one-shot
--- guard only gates detection + spec insertion, not the per-view addCol. Detection
--- is NOT cached on a negative result: if the calendar wasn't loaded yet on the
--- first table build, a later build can still pick the faire up.
+-- Append the DMF weekly column while the faire is open. The column spec is built once and
+-- reused, but detection (`isDMF()`) re-runs on every table build: a positive result is never
+-- cached, so a table built after the faire ends (or rebuilt next month) drops the column, and
+-- a negative result never sticks either (the calendar may not have been loaded on the first
+-- build). addCol runs for *every* table -- the Alliance and Horde ClassSummary frames are
+-- built separately.
 ---@class Warbandeer
 ---@field SummaryColumnsDelayed fun(view: TableFrame)  appends the DMF column while the faire is open
----@field _dmfColumn SummaryColumn?  one-shot DMF column spec, created on first detection
+---@field _dmfColumn SummaryColumn?  DMF column spec, created the first time the faire is seen
 ns.SummaryColumnsDelayed = function(view)
+  if not isDMF() then return end
   if not ns._dmfColumn then
-    if not isDMF() then return end
     ns._dmfColumn = SummaryColumn:new{
       name = "DMF",
       width = 30,
