@@ -51,9 +51,18 @@ end
 ---@return table ns  a fresh namespace with ns.Restore defined; ns.printed collects ns.Print
 function bars.loadRestore(env)
   local chunk = assert(loadfile("Warbandeer_Bars/restore.lua"))
+  -- Undo compares the saved character/spec with the live ones (resolved at load, like capture.lua)
+  env.C_SpecializationInfo = env.C_SpecializationInfo or {
+    GetSpecialization = function() return 1 end,
+    GetSpecializationInfo = function() return 250 end,
+  }
   setfenv(chunk, setmetatable(env, { __index = _G }))
-  local ns = { printed = {} }
+  local ns = { printed = {}, db = {} }
   ns.Print = function(msg) ns.printed[#ns.printed + 1] = msg end
+  -- ns.Restore saves a pre-restore capture; capture.lua isn't loaded here, so specs get a
+  -- stand-in (override ns.Capture to record what it was asked for)
+  ns.Capture = function() return { slots = {}, char = "Tester", specID = 250, spec = "Blood" } end
+  ns.CurrentProfileKey = function() return "Tester" end
   chunk("Warbandeer_Bars", ns)
   return ns
 end
