@@ -120,7 +120,13 @@ function Cell:_applyPart(widget, kind, spec)
     -- These four are modifiers layered over that source, so each needs an explicit reset.
     widget:Rotation(spec.rotation or 0)
     widget:BlendMode(spec.blendMode or "BLEND")
-    if spec.coords then widget:Coords(unpack(spec.coords)) else widget:Coords(0, 0, 1, 1) end
+    -- SetTexCoord takes (left, right, top, bottom), so the neutral rect is (0, 1, 0, 1). An atlas
+    -- part is left alone: SetAtlas has just set its sub-rect, and a reset here would wipe it.
+    if spec.coords then
+      widget:Coords(unpack(spec.coords))
+    elseif not spec.atlas then
+      widget:Coords(0, 1, 0, 1)
+    end
     widget:SetVertexColor(spec.vertexColor or {1, 1, 1, 1})
   else
     -- Coerce nil → "" so a reused part with no text is cleared (Label:Text treats a
@@ -194,9 +200,11 @@ function Cell:Texture()
   if self.texture then
     if data.path then
       self.texture:Texture(data.path)
-      if data.coords then self.texture:Coords(unpack(data.coords)) end
-      if data.vertexColor then self.texture:SetVertexColor(unpack(data.vertexColor)) end
+      -- Recycled across re-sorts: an omitted field resets to neutral instead of keeping the
+      -- previous occupant's value. SetAtlas (below) resets the coords itself.
+      self.texture:Coords(unpack(data.coords or {0, 1, 0, 1}))
     end
+    self.texture:SetVertexColor(data.vertexColor or {1, 1, 1, 1})
     if data.atlas then
       if data.atlasSize == nil then
         self.texture:Atlas(data.atlas)
