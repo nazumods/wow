@@ -552,13 +552,15 @@ function BarsPreview:Set(profile)
   -- content width, in a single gold outline below the topographic area.
   local sMaxW = 0
   for _, ri in ipairs(sRows) do sMaxW = math.max(sMaxW, self._barRows[ri].rf:Width()) end
-  local contentW = math.max(topoRight - P, sMaxW)
   -- Tuck the group just under the HORIZONTAL block (not below the taller vertical
   -- bars), centred on it — it fills the empty space beneath the horizontal bars.
   local centerX = (#normalBars > 0) and hCenterX or (P + sMaxW / 2)
   -- A wide stance page under a narrow horizontal block can push the group's left edge
   -- (centerX - sMaxW/2) past the widget's own P margin; clamp so it never escapes left.
   centerX = math.max(centerX, P + sMaxW / 2)
+  -- Measured after centerX: the group is centred on the horizontal block, which can sit right of
+  -- left-docked vertical bars, so its right edge can pass topoRight (and sMaxW alone).
+  local contentW = math.max(topoRight, centerX + sMaxW / 2) - P
   local sTop = (#normalBars > 0 and #sRows > 0) and (hBottomY - GAP - STANCE_PAD) or -P
   local sy = sTop
   for _, ri in ipairs(sRows) do

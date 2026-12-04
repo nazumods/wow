@@ -222,7 +222,7 @@ end
 
 -- Open this menu, first closing any other dropdown's menu (only one open at a
 -- time), recolor the rows for the current selection, and capture the keyboard
--- so Esc can close it.
+-- so Esc can close it (out of combat only; in combat click-away is the sole close).
 function FilterDropdown:_openMenu()
   if openOne and openOne ~= self then openOne:_closeMenu() end
   openOne = self
@@ -232,7 +232,10 @@ function FilterDropdown:_openMenu()
   end
   self.chevron:Rotation(math.pi)
   if self._scroll then self._scroll:VerticalScroll(0) end   -- a scrolling menu re-opens at the top
-  self.menu:EnableKeyboard(true)
+  -- Not in combat: Frame:SetPropagateKeyboardInput is skipped under lockdown, so a menu that
+  -- earlier consumed Esc (propagate=false) would keep eating movement keys. Esc-to-close is the
+  -- only thing lost, and the click-away close still works (nazumods/wow#736 pattern).
+  self.menu:EnableKeyboard(not InCombatLockdown())
   self.menu:SetPropagateKeyboardInput(true)
   self.menu:registerEvent("GLOBAL_MOUSE_DOWN")
   self.menu:Show()
