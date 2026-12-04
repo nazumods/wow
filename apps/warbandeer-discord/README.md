@@ -24,7 +24,7 @@ All times are posted as Discord timestamps, so everyone sees them in their own t
 
    (`2048` = Send Messages. No privileged intents are needed.)
 
-2. **Configure**: copy `.env.example` to `.env` and fill it in. `DISCORD_TOKEN` and `ANNOUNCE_CHANNEL_ID` are required (right-click a channel → Copy Channel ID, with Developer Mode enabled). Set `RELEASE_ANNOUNCE_CHANNEL_ID` to post release notifications to their own channel (optional — they go to `ANNOUNCE_CHANNEL_ID` if unset). Set `WATCHED_REPOS` (comma-separated `owner/repo`) to announce releases from more repos than just this one (e.g. `nazumods/wow,roshne/ActionBarMaster`). A watched repo the bot can't see — misspelled, deleted, or private to its `GITHUB_TOKEN` — is skipped with a single warning rather than failing on every poll, and starts announcing on its own if it later becomes visible. Set `GUILD_ID` so slash commands register instantly. For `/status` and server-up announcements, create a client at <https://develop.battle.net> and set `BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET`, and `WOW_REALM`. To enable `/report`, set `REPORT_ROLE_ID` (the Discord role allowed to file reports) and give `GITHUB_TOKEN` a PAT with **issues:write** on the reportable repos. To run a second **debug/staging** bot in the same server, set `COMMAND_PREFIX` (e.g. `r_`) so its commands register as `/r_dmf`, `/r_reset`, `/r_status` instead of colliding with the live bot's — lowercase only (Discord rule).
+2. **Configure**: copy `.env.example` to `.env` and fill it in. `DISCORD_TOKEN` (a secret: see [Secrets](#secrets) under Docker, or put it in `.env` for plain `bun run dev`) and `ANNOUNCE_CHANNEL_ID` are required (right-click a channel → Copy Channel ID, with Developer Mode enabled). Set `RELEASE_ANNOUNCE_CHANNEL_ID` to post release notifications to their own channel (optional — they go to `ANNOUNCE_CHANNEL_ID` if unset). Set `WATCHED_REPOS` (comma-separated `owner/repo`) to announce releases from more repos than just this one (e.g. `nazumods/wow,roshne/ActionBarMaster`). A watched repo the bot can't see — misspelled, deleted, or private to its `GITHUB_TOKEN` — is skipped with a single warning rather than failing on every poll, and starts announcing on its own if it later becomes visible. Set `GUILD_ID` so slash commands register instantly. For `/status` and server-up announcements, create a client at <https://develop.battle.net> and set `BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET`, and `WOW_REALM`. To enable `/report`, set `REPORT_ROLE_ID` (the Discord role allowed to file reports) and give `GITHUB_TOKEN` a PAT with **issues:write** on the reportable repos. To run a second **debug/staging** bot in the same server, set `COMMAND_PREFIX` (e.g. `r_`) so its commands register as `/r_dmf`, `/r_reset`, `/r_status` instead of colliding with the live bot's — lowercase only (Discord rule).
 
 3. **Run** ([Bun](https://bun.sh) required):
 
@@ -35,7 +35,7 @@ All times are posted as Discord timestamps, so everyone sees them in their own t
 
    `bun run dev` restarts on file changes; `bun run check` typechecks.
 
-   Or with **Docker** (reads the same `.env`; state persists in a named volume):
+   Or with **Docker** (reads `.env`, plus the files in `secrets/` if you opted in, see [Secrets](#secrets); state persists in a named volume):
 
    ```
    GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
@@ -99,12 +99,54 @@ Behavior:
 - If the bot exits to update and comes back on the same build, it says so once in the log and **stops trying** — a misconfigured deploy produces a warning, not a restart loop. `/update` overrides that suppression.
 - Without `GIT_SHA` — or with one the remote has never seen — self-update reports itself disabled rather than guessing, and says which of the two it is.
 
+## Secrets
+
+By default the secrets are plain variables in `.env`, as before. Under Docker you can opt in to one
+file each in `secrets/` (gitignored), mounted at `/run/secrets/<name>` and read through the
+`<VAR>_FILE` convention (#1142); it is opt-in because compose refuses to start when a listed secret
+file is missing, so a host that has not created them yet must keep working. Opting in keeps them out of
+the container environment (`docker inspect`, `/proc/<pid>/environ`, child processes, env dumps in
+logs) and out of the `.env` that also holds ordinary config. When `<VAR>_FILE` is set the app reads
+that file (trimmed); otherwise it falls back to the plain `<VAR>`, so `bun run dev` and tests with a
+normal `.env` work unchanged. A `_FILE` that is set but unreadable is a startup error, never a
+silent fallback.
+
+| File in `secrets/` | Replaces | Required |
+| --- | --- | --- |
+| `discord_token` | `DISCORD_TOKEN` | yes |
+| `blizzard_client_secret` | `BLIZZARD_CLIENT_SECRET` | for `/status` and realm announcements |
+| `github_token` | `GITHUB_TOKEN` | for `/report`; optional otherwise |
+
+Host setup (without Swarm these are bind-mounted host files, **not** encrypted at rest; the win is
+the environment and `.env` separation, and that each service sees only its own secrets):
+
+```
+mkdir -p secrets && chmod 700 secrets
+printf '%s' 'the-token' > secrets/discord_token     # one value per file, no quotes
+: > secrets/github_token                              # an optional secret you don't use: an empty file
+chmod 600 secrets/*
+# The bot runs as `bun`: it must be able to read its files. Check the uid first, don't assume it:
+docker run --rm --entrypoint id oven/bun:1-slim bun      # expect uid=1000
+sudo chown 1000:1000 secrets/discord_token secrets/blizzard_client_secret secrets/github_token
+```
+
+Create an empty file for any bot secret you don't use (compose needs every listed file to exist). `git pull` and `git reset --hard` leave the untracked `secrets/` alone.
+
+**Migrating a running deployment** (until you do, nothing changes: `.env` keeps working, including
+across self-update and `ops/bot-ops.sh`): create the files above from your current `.env` values,
+add `COMPOSE_FILE=docker-compose.yml:docker-compose.secrets.yml` to `.env`, delete `DISCORD_TOKEN`,
+`BLIZZARD_CLIENT_SECRET` and `GITHUB_TOKEN` from `.env`, then `docker compose up -d --force-recreate`.
+The tunnel token stays `CLOUDFLARE_TUNNEL_TOKEN` in `.env` for now. Rotate any secret that was ever logged or shared.
+Self-update is unaffected: the replacement container copies the original's mounts, secret files
+included. The `ops/bot-ops.sh` whitelist only ever touches non-secret keys, so it keeps working on
+the now secret-free `.env`.
+
 ## Cloudflare Tunnel
 
 An opt-in sidecar for exposing a future local API (e.g. for the desktop app) to the internet without opening any inbound firewall ports. It's currently just plumbing — the bot has no HTTP server yet — but sets up the tunnel ahead of that work.
 
 1. In the [Cloudflare Zero Trust dashboard](https://one.dash.cloudflare.com/), go to **Networks → Tunnels**, create a tunnel, choose the **Docker** connector, and copy the token it gives you.
-2. Set `CLOUDFLARE_TUNNEL_TOKEN` in `.env`.
+2. Save it as `CLOUDFLARE_TUNNEL_TOKEN` in `.env`.
 3. Start it alongside the bot:
 
    ```

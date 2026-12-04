@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 export type Region = "us" | "eu";
 
 export interface Config {
@@ -40,7 +42,39 @@ export function repoForProject(project: string): string | undefined {
 
 type Env = Record<string, string | undefined>;
 
-export function resolveConfig(env: Env): Config {
+/** Env vars that carry secrets and so may be supplied as a file instead (see {@link withSecretFiles}). */
+export const SECRET_VARS = ["DISCORD_TOKEN", "BLIZZARD_CLIENT_SECRET", "GITHUB_TOKEN"] as const;
+
+/**
+ * Resolve the `<VAR>_FILE` convention (#1142): when `<VAR>_FILE` names a file, its trimmed
+ * contents become `<VAR>`; otherwise the plain `<VAR>` is left alone, so local dev and tests keep
+ * working with an ordinary `.env`. Keeps secrets out of the container environment, where
+ * `docker inspect`, `/proc/<pid>/environ`, child processes and env dumps would expose them.
+ *
+ * A `_FILE` that is set but unreadable throws rather than falling back: silently using a stale
+ * plain `<VAR>` beside a broken secret mount would hide a deployment mistake.
+ */
+export function withSecretFiles(
+  env: Env,
+  read: (path: string) => string = (p) => readFileSync(p, "utf8"),
+): Env {
+  const out: Env = { ...env };
+  for (const name of SECRET_VARS) {
+    const file = env[`${name}_FILE`];
+    if (!file) continue;
+    let text: string;
+    try {
+      text = read(file);
+    } catch (err) {
+      throw new Error(`${name}_FILE is set to "${file}" but it could not be read: ${(err as Error).message}`);
+    }
+    out[name] = text.trim();
+  }
+  return out;
+}
+
+export function resolveConfig(rawEnv: Env, read?: (path: string) => string): Config {
+  const env = withSecretFiles(rawEnv, read);
   const required = (name: string): string => {
     const v = env[name];
     if (!v) throw new Error(`Missing required env var ${name} (see .env.example)`);

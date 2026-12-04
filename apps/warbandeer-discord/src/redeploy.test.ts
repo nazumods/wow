@@ -32,6 +32,9 @@ const SELF: ContainerInspect = {
   Mounts: [
     { Type: "volume", Name: "wbd_state", Source: "/var/lib/docker/volumes/wbd_state/_data", Destination: "/app/data", RW: true },
     { Type: "bind", Source: "/var/run/docker.sock", Destination: "/var/run/docker.sock", RW: true },
+    // A compose secret (#1142): a read-only bind of a host file. Without it the replacement would
+    // come up with DISCORD_TOKEN_FILE set to a path that doesn't exist.
+    { Type: "bind", Source: "/srv/bot/secrets/discord_token", Destination: "/run/secrets/discord_token", RW: false },
   ],
   NetworkSettings: { Networks: { wbd_default: {} } },
 };
@@ -175,6 +178,7 @@ describe("buildCreateSpec", () => {
 
   test("re-binds the daemon socket, so the replacement can retire the original", () => {
     expect(spec.HostConfig.Binds).toContain("/var/run/docker.sock:/var/run/docker.sock:rw");
+    expect(spec.HostConfig.Binds).toContain("/srv/bot/secrets/discord_token:/run/secrets/discord_token:ro");
   });
 
   // Without this the replacement falls back to the image's `USER bun` and can't open the socket.

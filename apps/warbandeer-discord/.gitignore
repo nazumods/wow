@@ -7,3 +7,5 @@ data/
 .env.bak.*
 # env-set's in-flight temp file (mktemp "$ENV_FILE.XXXXXX") holds the same secrets.
 .env.[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]
+# One file per secret (docker-compose.yml `secrets:`); see README "Secrets".
+secrets/

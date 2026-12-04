@@ -1,7 +1,7 @@
 name: discord-bot-test
 
 # PR/push gate for the Discord bot — the analogue of `app-test.yml`, but for
-# `apps/warbandeer-discord`: TypeScript typecheck + bun unit tests. Path-scoped
+# `apps/warbandeer-discord`: TypeScript typecheck + bun unit tests + the bot-ops.sh bash tests. Path-scoped
 # so it only runs when the bot (or this workflow) changes.
 
 on:
@@ -35,3 +35,6 @@ jobs:
 
       - name: Unit tests
         run: bun test
+
+      - name: bot-ops env-set tests
+        run: bash ops/bot-ops.test.sh
