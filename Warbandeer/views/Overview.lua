@@ -417,10 +417,11 @@ function Overview:_refreshCards()
   -- wealth includes the warband (account) bank, not just per-character gold
   local wealth = ns.api.GetWarbandWealth()
   local madeCopper = ns.api.GetWeeklyGoldMade()
-  local madeGold = math.floor(madeCopper / 10000)
+  -- truncate toward zero: a -50c week is not "-1g", and -1g 23s reads -1g, not -2g
+  local madeGold = madeCopper < 0 and math.ceil(madeCopper / 10000) or math.floor(madeCopper / 10000)
   local madeSub, trendIcon, trendColor
   if madeGold ~= 0 then
-    madeSub = (madeGold > 0 and "+" or "") .. ns.wow.GoldString(madeCopper) .. "g this week"
+    madeSub = (madeGold > 0 and "+" or "") .. ns.wow.GoldString(madeGold * 10000) .. "g this week"
     trendIcon = TREND_ICON .. (madeGold > 0 and "trending_up.tga" or "trending_down.tga")
     trendColor = madeGold > 0 and c.green or c.red
   end

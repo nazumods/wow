@@ -121,3 +121,41 @@ describe("ShadowsOfUI-Collectibles detect — tooltip-load negative-cache gating
     end)
   end)
 end)
+
+describe("ShadowsOfUI-Collectibles detect — companion name match is plain-text", function()
+  local ns, state
+  local ID = 6000
+  local LINK = "item:6000"
+
+  -- One owned pet whose species name is full of Lua pattern magic characters.
+  local function ownPet(speciesName)
+    _G.C_PetJournal = {
+      GetNumCollectedInfo = function() return 0 end,
+      GetNumPets = function() return 1 end,
+      GetPetInfoByIndex = function()
+        return nil, nil, true, nil, nil, nil, nil, speciesName, 777
+      end,
+    }
+  end
+
+  before_each(function()
+    ns, state = require("ShadowsOfUI-Collectibles.spec.collect").load()
+    state.itemInfo[ID] = {
+      name = "Cage of Mr-Wiggles (Rare) [Tamed]",
+      icon = 777,
+      classID = Enum.ItemClass.Miscellaneous,
+      subClassID = Enum.ItemMiscellaneousSubclass.CompanionPet,
+    }
+  end)
+
+  it("matches a species name containing a hyphen without treating it as a pattern", function()
+    ownPet("Mr-Wiggles")
+    assert.is_true(ns.IsKnown(LINK))
+  end)
+
+  it("does not throw on an unbalanced ( in the species name", function()
+    ownPet("Wiggles (Rare")
+    assert.has_no.errors(function() ns.IsKnown(LINK) end)
+    assert.is_true(ns.IsKnown(LINK))
+  end)
+end)
