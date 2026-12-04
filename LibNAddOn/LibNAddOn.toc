@@ -1,8 +1,8 @@
-## Interface: 120105, 16001
+## Interface: 120107, 16001
 ## Category: Lib
 ## Title: LibNAddOn
 ## Author: Nazuraki
-## Version: 12.1.5-r6
+## Version: 12.1.7-r0
 ## X-Game: [Game]
 ## X-Family: [Family]
 ## IconTexture: Interface\Icons\achievement_guildperk_bountifulbags
