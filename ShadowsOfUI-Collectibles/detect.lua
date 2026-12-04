@@ -76,7 +76,7 @@ local function knowsCompanion(itemName, itemIcon)
   local numPets = C_PetJournal.GetNumPets()
   for i = 1, numPets do
     local _, _, owned, _, _, _, _, speciesName, icon = C_PetJournal.GetPetInfoByIndex(i)
-    if owned and itemIcon == icon and itemName and speciesName and itemName:match(speciesName) then
+    if owned and itemIcon == icon and itemName and speciesName and itemName:find(speciesName, 1, true) then
       return true
     end
   end

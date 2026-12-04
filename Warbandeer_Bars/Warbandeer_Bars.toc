@@ -1,8 +1,8 @@
-## Interface: 120105, 16001
+## Interface: 120107, 16001
 ## Title: Warbandeer Bars
 ## Notes: Headless action bar / keybind / macro / outfit profile tracker (per character + spec)
 ## Author: Nazuraki
-## Version: 12.1.5-r6
+## Version: 12.1.7-r2
 ## Dependencies: LibNAddOn
 ## SavedVariables: WarbandeerBarsDB
 ## SavedVariablesPerCharacter: WarbandeerBarsSettings

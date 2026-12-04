@@ -41,9 +41,13 @@ function DetailView:_profRow(i)
     parent = panel,
     width = D.BAR_W,
     position = { TopLeft = {D.BAR_X, -D.BAR_Y} },
-    -- Click the bar to open that profession's window (no-op for alts you're not on).
+    -- Click the bar to open that profession's window. Only for the character you're logged in
+    -- as: OpenTradeSkill opens YOUR profession of that skill, which on an alt's page is the
+    -- wrong character's window.
     onClick = function()
-      if row._skillID then C_TradeSkillUI.OpenTradeSkill(row._skillID) end
+      if row._skillID and self._char.name == ns.api.GetCurrentCharacter() then
+        C_TradeSkillUI.OpenTradeSkill(row._skillID)
+      end
     end,
   }
   row.dropdown = FilterDropdown:new{

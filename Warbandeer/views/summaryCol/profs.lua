@@ -7,7 +7,7 @@ local insert, fmt = table.insert, string.format
 -- The craft-hint machinery (index of who-can-craft-what + the per-item / empty-slot
 -- hint lines) lives in summaryCol/profsCraft.lua, loaded first, on ns.profsCol.
 local PC = ns.profsCol
-local familyKey, craftHint, emptyHints = PC.familyKey, PC.craftHint, PC.emptyHints
+local familyKey, craftHint, emptyHints, prepare = PC.familyKey, PC.craftHint, PC.emptyHints, PC.prepare
 
 -- Profession gear % (current expansion).  Per slot, score = rarity + crafted
 -- tier against a baseline of rare at max tier (R3+T5 = 8); 3 slots * 2
@@ -139,6 +139,7 @@ local function getProfGearScore(toon)
     color = color,
     onEnter = function(self)
       ns.AnchorTip(self)
+      prepare()   -- once per hover, not once per hint line
       ui.tip:ClearLines()
       ui.tip:AddLine(score.." / "..maxScore.." points")
       for i, l in ipairs(lines) do

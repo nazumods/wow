@@ -290,7 +290,8 @@ function ns.data.GetProfToons(skillLineID, toons)
   sort(list, function(a, b)
     local ra, rb = INTENT_ORDER[a.intent] or 4, INTENT_ORDER[b.intent] or 4
     if ra ~= rb then return ra < rb end
-    return a.skill > b.skill
+    if a.skill ~= b.skill then return a.skill > b.skill end
+    return a.toon.name < b.toon.name
   end)
   return list
 end
@@ -310,8 +311,25 @@ function ns.data.GetMainCrafter(skillLineID, toons)
         return toon, true
       end
       local s = p.skillLevel or 0
-      if not best or s > bestSkill then best, bestSkill = toon, s end
+      if not best or s > bestSkill or (s == bestSkill and toon.name < best.name) then
+        best, bestSkill = toon, s
+      end
     end
   end
   return best, false
+end
+
+-- Local "YYYY-MM-DD" keys for `days` calendar days ending today (today first). Steps through
+-- date("*t") anchored at noon, so a 23h/25h DST day can't skip or double a key the way a fixed
+-- `now - i * 86400` walk does. `days` must be >= 1.
+---@param now integer  server epoch seconds
+---@param days integer
+---@return string[]
+function ns.data.RecentDayKeys(now, days)
+  local t = date("*t", now)
+  local keys = {}
+  for i = 0, days - 1 do
+    keys[#keys + 1] = date("%Y-%m-%d", time({ year = t.year, month = t.month, day = t.day - i, hour = 12 }))
+  end
+  return keys
 end

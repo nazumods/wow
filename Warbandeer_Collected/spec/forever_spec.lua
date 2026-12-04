@@ -155,7 +155,7 @@ describe("Warbandeer_Collected on Forever", function()
     end
 
     it("lists Retail and Forever", function()
-      assert.equals("120105, 16001", interface)
+      assert.equals("120107, 16001", interface)
     end)
 
     it("loads sets_forever.lua after every Retail set file and before api.lua", function()

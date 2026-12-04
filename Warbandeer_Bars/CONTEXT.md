@@ -51,6 +51,7 @@ that bar untouched (restore *and* clear pass). `nil` = all bars.
 | `snapshot` | Capture the current character now |
 | `list` | List stored profiles |
 | `restore <char> [specID]` | Restore a stored profile onto the current character (defaults to current spec) |
+| `undo` | Revert the last restore from `db.preRestore`; a second `undo` redoes it |
 | `forget <char> [specID]` | Delete one profile, or all of a character's if `specID` omitted |
 
 ## Profile table
@@ -100,7 +101,7 @@ WarbandeerBarsSettings = {           -- per-character; RESTORE filter only
 }
 ```
 
-`MigrateDB` seeds `profiles`/`version` on first run and adds `layouts` at v2; non-destructive. `onLoad` backfills any
+`db.preRestore` (profile table, no version bump — additive, filled lazily): `ns.Restore` saves a full capture (bars, macros, bindings, pet bar) of the live setup before applying; `ns.Undo()` re-applies it, and as it is itself a restore it overwrites `preRestore` with the state it replaced. Macros a restore created are not deleted by undo. `/wbb undo` only works on the same character and spec that ran the restore, and refuses in combat. `MigrateDB` seeds `profiles`/`version` on first run and adds `layouts` at v2; non-destructive. `onLoad` backfills any
 missing `WarbandeerBarsSettings` keys from `ns.DefaultSettings`.
 
 ## Capture / restore model

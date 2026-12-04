@@ -99,6 +99,15 @@ function OutfitLibraryWindow:_apply()
   for i, o in ipairs(shown) do items[i] = { outfit = o } end
   self._list:EmptyText(#all == 0 and EMPTY_LIBRARY or EMPTY_MATCH)
   self._list:SetItems(items)
+  -- A filter can hide the selected look; Delete/Push/Rename would then act on one the user can't
+  -- see. Drop the selection (and its preview) when it isn't in the shown set.
+  if self._selected then
+    local visible = false
+    for _, o in ipairs(shown) do
+      if o.name == self._selected then visible = true; break end
+    end
+    if not visible then self._selected = nil; self:_showPreview(nil) end
+  end
   self:Title(#shown == #all and ("Outfit Library — %d"):format(#all)
     or ("Outfit Library — %d of %d"):format(#shown, #all))
 end
