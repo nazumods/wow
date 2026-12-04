@@ -33,7 +33,8 @@ import {
 } from "./handoff";
 import { beginHandoff, endHandoff } from "./restart";
 
-const BOT_PATH = "apps/warbandeer-discord";
+/** The bot's directory in the repo: the build-context subdir here, and the path `update.ts` asks GitHub about. */
+export const BOT_PATH = "apps/warbandeer-discord";
 const POLL_MS = 2_000;
 /** Per-sha image tags kept around. More than one is what makes rolling back to a *previous*
  *  build possible at all; a small number is what stops that filling the box's disk. */

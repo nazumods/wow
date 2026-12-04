@@ -37,7 +37,7 @@ the key back to its documented default.
 
 **Secrets are intentionally absent** — `DISCORD_TOKEN`, `BLIZZARD_CLIENT_ID`,
 `BLIZZARD_CLIENT_SECRET`, `GITHUB_TOKEN`, `CLOUDFLARE_TUNNEL_TOKEN`. `env-get` never reads them
-out and `env-set` refuses to write them. Edit those by hand with `nano` on the box.
+out and `env-set` refuses to write them. They live in `.env` or, if the host opted in, in `secrets/` (see the bot README's Secrets section); edit them by hand on the box.
 
 ## Safety notes
 

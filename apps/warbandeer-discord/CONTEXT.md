@@ -42,8 +42,8 @@
 | `src/github.ts` | GitHub API client: `fetchReleases(repo)` (drafts filtered; returns `null` on a 404 — the repo is missing or invisible to `GITHUB_TOKEN`, which GitHub reports identically — while 401/403/429/5xx still throw, and a releaseless repo is a plain `[]`) + `createReachabilityLog()` (edge-triggered per-repo tracker: `observe(repo, reachable)` → `"lost"` / `"recovered"` / `null`, in-memory so a restart re-reports once) + pure `decideReleaseAnnouncements(releases, seen)` (seed-silently on `seen===undefined`, else announce unseen oldest-first) + `createIssue` / idempotent `ensureLabel` for `/report` (both need `GITHUB_TOKEN` with issues:write) |
 | `Dockerfile` | `oven/bun:1-slim` (Debian — Intl IANA timezones), prod-only install, non-root `bun` user, `VOLUME /app/data`, `ARG/ENV GIT_SHA`, `ENTRYPOINT entrypoint.sh` |
 | `entrypoint.sh` | Root→`bun` drop when compose starts the container as root: joins the socket's group by reading its GID off the socket (`setpriv --groups`), execs the CMD; a plain exec under `USER bun` |
-| `docker-compose.yml` | `GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build`: `env_file: .env`, `GIT_SHA` build arg, named volume `state` → `/app/data`, `restart: unless-stopped`. Opt-in `cloudflared` sidecar (`profiles: [tunnel]`, needs `CLOUDFLARE_TUNNEL_TOKEN`) for exposing a future local API without inbound firewall ports |
-| `ops/bot-ops.sh` + `ops/README.md` | Operator admin surface for the desktop app's **Ops** tab (`apps/warbandeer-desktop`): whitelisted `status`/`logs`/`restart`/`env-get`/`env-set` over docker+`.env`, invoked over SSH. Secrets are never read/written (whitelist excludes them); env-set backs up then `-p warbandeer-discord-debug up -d --force-recreate`. The only privileged surface — the desktop app just SSHes to it |
+| `docker-compose.yml` | `GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build`: `env_file: .env`, opt-in `docker-compose.secrets.yml` overlay (enabled by `COMPOSE_FILE=` in `.env`; one file each under gitignored `./secrets/` → `/run/secrets/*`, read via `<VAR>_FILE`, see `withSecretFiles` in `src/config.ts`; absent, secrets come from `.env`), `GIT_SHA` build arg, named volume `state` → `/app/data`, `restart: unless-stopped`. Opt-in `cloudflared` sidecar (`profiles: [tunnel]`, needs `CLOUDFLARE_TUNNEL_TOKEN` in `.env`) for exposing a future local API without inbound firewall ports |
+| `ops/bot-ops.sh` + `ops/bot-ops.test.sh` + `ops/README.md` (the test stubs `docker`, runs in CI) | Operator admin surface for the desktop app's **Ops** tab (`apps/warbandeer-desktop`): whitelisted `status`/`logs`/`restart`/`env-get`/`env-set` over docker+`.env`, invoked over SSH. Secrets are never read/written (whitelist excludes them); env-set backs up then `-p warbandeer-discord-debug up -d --force-recreate`. The only privileged surface — the desktop app just SSHes to it |
 
 ## Behavior
 
@@ -205,7 +205,7 @@
   opt-in sidecar (`--profile tunnel`) that joins the bot's Compose network, so a future
   local server is reachable at `http://bot:<port>` once one exists and a public hostname
   is mapped to it in the Cloudflare dashboard. The bot process itself never reads
-  `CLOUDFLARE_TUNNEL_TOKEN` — only the sidecar container does.
+  the tunnel token (`CLOUDFLARE_TUNNEL_TOKEN`) — only the sidecar container does.
 - Every `*.test.ts` that reaches the `config` singleton (directly or transitively — `update.ts`
   and `commands.ts` both do) must prime `DISCORD_TOKEN`/`ANNOUNCE_CHANNEL_ID` and use a dynamic
   `await import()`, or it throws when run **standalone**. A full-suite `bun test` can mask this:

@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 // required vars before pulling the module in.
 process.env.DISCORD_TOKEN ??= "test-token";
 process.env.ANNOUNCE_CHANNEL_ID ??= "100";
-const { resolveConfig, repoForProject } = await import("./config");
+const { resolveConfig, repoForProject, withSecretFiles } = await import("./config");
 const { reportBody, reportAnnouncement } = await import("./report");
 
 const base = {
@@ -198,5 +198,56 @@ describe("DMF_TIMEZONE", () => {
     expect(
       resolveConfig({ ...base, DMF_TIMEZONE: "America/Argentina/Buenos_Aires" }).dmfTimezone,
     ).toBe("America/Argentina/Buenos_Aires");
+  });
+});
+
+describe("secret files (<VAR>_FILE)", () => {
+  const files: Record<string, string> = {
+    "/run/secrets/discord_token": "  file-token\n",
+    "/run/secrets/blizzard_client_secret": "file-secret\n",
+  };
+  const read = (p: string) => {
+    if (!(p in files)) throw new Error("ENOENT");
+    return files[p]!;
+  };
+
+  test("reads and trims the file when <VAR>_FILE is set", () => {
+    const env = withSecretFiles({ DISCORD_TOKEN_FILE: "/run/secrets/discord_token" }, read);
+    expect(env.DISCORD_TOKEN).toBe("file-token");
+  });
+
+  test("the file wins over a plain value in the same env", () => {
+    const env = withSecretFiles(
+      { DISCORD_TOKEN: "plain", DISCORD_TOKEN_FILE: "/run/secrets/discord_token" },
+      read,
+    );
+    expect(env.DISCORD_TOKEN).toBe("file-token");
+  });
+
+  test("falls back to the plain var when no _FILE is set", () => {
+    expect(withSecretFiles({ DISCORD_TOKEN: "plain" }, read).DISCORD_TOKEN).toBe("plain");
+  });
+
+  test("an empty _FILE is treated as unset", () => {
+    expect(withSecretFiles({ DISCORD_TOKEN: "plain", DISCORD_TOKEN_FILE: "" }, read).DISCORD_TOKEN).toBe("plain");
+  });
+
+  test("an unreadable _FILE throws, naming the var and path, instead of falling back", () => {
+    expect(() =>
+      withSecretFiles({ DISCORD_TOKEN: "plain", DISCORD_TOKEN_FILE: "/nope" }, read),
+    ).toThrow(/DISCORD_TOKEN_FILE.*\/nope/);
+  });
+
+  test("resolveConfig applies it end to end", () => {
+    const c = resolveConfig(
+      {
+        ANNOUNCE_CHANNEL_ID: "100",
+        DISCORD_TOKEN_FILE: "/run/secrets/discord_token",
+        BLIZZARD_CLIENT_SECRET_FILE: "/run/secrets/blizzard_client_secret",
+      },
+      read,
+    );
+    expect(c.discordToken).toBe("file-token");
+    expect(c.blizzardClientSecret).toBe("file-secret");
   });
 });

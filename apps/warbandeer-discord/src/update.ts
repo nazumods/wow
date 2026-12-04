@@ -1,7 +1,7 @@
 import { config } from "./config";
 import { state, saveState, type PendingUpdateReport } from "./state";
 import { handoffActive, requestRestart } from "./restart";
-import { redeploy, redeployAvailable, type RedeployResult } from "./redeploy";
+import { BOT_PATH, redeploy, redeployAvailable, type RedeployResult } from "./redeploy";
 
 // Self-update detection. The bot has no releases of its own (apps/ is excluded from
 // the release pipeline), so "am I stale?" is answered against the newest commit on the
@@ -13,8 +13,6 @@ import { redeploy, redeployAvailable, type RedeployResult } from "./redeploy";
 // therefore called a correct, up-to-date deploy stale as its normal state: one pointless
 // exit-75 per deploy under AUTO_UPDATE, and every admin /update forcing another. Asking
 // "does my build CONTAIN the newest bot commit" is the question that was always meant.
-
-const BOT_PATH = "apps/warbandeer-discord";
 
 export type UpdateDecision =
   /** Can't tell: no GIT_SHA baked in, or the sha baked in isn't on the remote to compare against. */

@@ -13,11 +13,34 @@ const mode = bootMode(process.env);
 client.once(Events.ClientReady, async (c) => {
   console.log(`Logged in as ${c.user.tag}`);
   clearTimeout(verifyTimer);
-  // A completed gateway login is the verification bar: process-alive proves nothing, and this
-  // is the first moment the new build has demonstrated it can actually do its job.
-  if (mode === "standby") await takeOver();
-  await activate(c);
+  try {
+    // A completed gateway login is the verification bar: process-alive proves nothing, and this
+    // is the first moment the new build has demonstrated it can actually do its job.
+    if (mode === "standby") await takeOver();
+    await activate(c);
+  } catch (err) {
+    await failStartup(err);
+  }
 });
+
+/**
+ * A throw in the ClientReady path would otherwise be an unhandled rejection from an emitter
+ * callback: whether that kills the process, and what it says if so, is the runtime's call. Make it
+ * deterministic: say what failed, tell a waiting original to resume (a standby has already cleared
+ * its verify timer, so nothing else would), and exit non-zero so the orchestrator restarts us.
+ */
+async function failStartup(err: unknown): Promise<never> {
+  console.error("[startup] failed after gateway login — exiting", err);
+  if (mode === "standby") {
+    await writeMarker({
+      status: "failed",
+      sha: config.gitSha,
+      error: err instanceof Error ? err.message : String(err),
+      at: Date.now(),
+    }).catch(() => {});
+  }
+  process.exit(1);
+}
 
 /**
  * Everything that makes this process *the* bot. Held back until the handoff completes so the

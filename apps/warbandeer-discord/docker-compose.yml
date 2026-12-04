@@ -40,5 +40,7 @@ services:
     profiles:
       - tunnel
 
+# Docker secrets (#1142) are opt-in: see docker-compose.secrets.yml and README "Secrets".
+
 volumes:
   state:
