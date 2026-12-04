@@ -11,6 +11,9 @@ local GcdFillStart = rgba(120, 170, 255, 0.9)
 local GcdFillEnd   = rgba(200, 220, 255, 0.6)
 
 local GCD_BASE  = 1.5
+-- GetSpellBaseCooldown(spellID) -> cooldownMS, gcdMS: static spell data (not a secret value).
+-- A gcdMS of 0 means the spell is off the GCD. Retail may expose it under C_Spell.
+local GetSpellBaseCooldown = (C_Spell and C_Spell.GetSpellBaseCooldown) or GetSpellBaseCooldown
 local BAR_WIDTH = 150
 local BAR_HEIGHT = 4
 
@@ -45,11 +48,12 @@ end, {
     blend    = "ADD",
     gradient = {"HORIZONTAL", GcdFillStart, GcdFillEnd},
   },
-  events = {
-    "PLAYER_ENTERING_WORLD",
-    "UNIT_SPELLCAST_START",
-    "UNIT_SPELLCAST_CHANNEL_START",
-    "UNIT_SPELLCAST_SUCCEEDED",
+  events = { "PLAYER_ENTERING_WORLD" },
+  -- Player-only: a plain RegisterEvent would wake us for every unit's casts.
+  unitEvents = {
+    UNIT_SPELLCAST_START         = { "player" },
+    UNIT_SPELLCAST_CHANNEL_START = { "player" },
+    UNIT_SPELLCAST_SUCCEEDED     = { "player" },
   },
 })
 
@@ -66,6 +70,12 @@ end
 
 local function trackGcd(self, unit, castGUID, spellID)
   if unit ~= "player" then return end
+  -- Off-GCD spells (gcdMS == 0) must not start a fake 1.5s bar. Unknown data (no API,
+  -- or nil return) falls through to the old behaviour.
+  if GetSpellBaseCooldown and spellID then
+    local _, gcdMS = GetSpellBaseCooldown(spellID)
+    if gcdMS == 0 then return end
+  end
   -- START and SUCCEEDED both fire for the same cast (shared castGUID); deduplicate
   -- so each physical cast only starts one GCD cycle.
   if castGUID == self._lastCastGUID then return end

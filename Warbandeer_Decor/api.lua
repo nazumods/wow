@@ -57,10 +57,6 @@ end
 ---@return boolean
 function API:IsWanted(recordID) return ns:IsWanted(recordID) end
 
----@param recordID number
----@param wanted boolean
-function API:SetWanted(recordID, wanted) ns:SetWanted(recordID, wanted) end
-
 ---Flip the wanted flag; returns the new state.
 ---@param recordID number
 ---@return boolean

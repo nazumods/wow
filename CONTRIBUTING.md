@@ -161,6 +161,10 @@ luacheck 1.2.0.
   ones. Users must be able to roll back to an earlier revision without data loss.
 - Stale keys are removed only by an explicit user-invoked cleanup command, never
   automatically.
+- **Never change what an existing key means, even in place.** Castbar's v1→v2 rewrote
+  `targetPos`/`focusPos` from CENTER to TOPLEFT offsets in the same keys, so rolling back
+  to v1 read TOPLEFT numbers as CENTER and moved the bars. Put the new meaning under a
+  new key (e.g. `targetPosTL`) and leave the old one untouched.
 
 ## Testing against the beta client
 

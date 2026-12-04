@@ -28,7 +28,7 @@ Mirrors `WarbandeerCollectedApi`. A plain global table published as the last lin
 
 - `API:Counts()` → `collected, total` (from the last scan that saw a primed catalog — an empty read never zeroes them). Both grids show it as `N / N collected (last session)` while `IsScanned()` is still false, so the header carries a real number before this session's first scan lands. · `API:IsScanned()` → `#ns._entries > 0` (this session) · `API:Entries()` → the live `HousingDecorEntry[]` · `API:WantedCount()`.
 - `API:OnScanned(fn)` — fired after each `ns:Scan()` rebuilds the snapshot.
-- `API:IsWanted`/`SetWanted`/`ToggleWanted` + `API:OnRatingsChanged(fn)` — the account-wide wanted DB, mutated through one place so both grids stay in sync.
+- `API:IsWanted`/`ToggleWanted` + `API:OnRatingsChanged(fn)` — the account-wide wanted DB, mutated through one place so both grids stay in sync.
 - `API:ShowInfoTip(entry, parent)` / `API:HideInfoTip()` — lazy forwarders to `ns.ShowInfoTip`/`HideInfoTip`.
 - `API.List` — the `HousingDecorList` grid class; build with `embedded = true` to reuse it in a host view. `API.WantedIcon` — the wanted-star atlas.
 
