@@ -140,7 +140,12 @@ function ns.BuildGridStrip(grid, parent, onModeChanged, words)
   -- Running x cursor, since the icon toggles are narrower than the text pill.
   local x = 0
   local ptrBorder, wantedBorder, sortIcon
-  ptrBorder = toggle{ x = x, text = "PTR", active = false, onClick = function()
+  ptrBorder = toggle{ x = x, text = "PTR", active = false,
+    tip = function()
+      return grid._ptr and ("PTR preview — click to show the live %s"):format(words)
+                        or ("Preview the upcoming %s from the PTR"):format(words)
+    end,
+    onClick = function()
     grid:SetPtr(not grid._ptr)   -- repaints the border via _repaintPtr below
     if onModeChanged then onModeChanged() end
   end }

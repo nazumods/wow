@@ -457,6 +457,7 @@ std = {
     "GetSpecializationInfoByID",
     "GetSpecializationInfoForClassID",
     "GetSpecializationRoleByID",
+    "GetSpellBaseCooldown",
     "GetTime",
     "GetTimePreciseSec",
     "GetCurrentTitle",

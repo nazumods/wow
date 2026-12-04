@@ -6,7 +6,6 @@ local Class, Frame, TableFrame, Label = ns.lua.Class, ui.Frame, ui.TableFrame, u
 local Left = ui.justify.Left
 local RAID_CLASS_COLORS = RAID_CLASS_COLORS
 local GetServerTime = GetServerTime
-local date = date
 
 local transpBk = {color = {0, 0, 0, 0}}
 
@@ -52,10 +51,9 @@ end
 -- the same keys backwards from the current server epoch.
 local function recentSum(byDay, days)
   if not byDay then return 0 end
-  local now = GetServerTime()
   local sum = 0
-  for i = 0, days - 1 do
-    sum = sum + (byDay[date("%Y-%m-%d", now - i * 86400)] or 0)
+  for _, key in ipairs(ns.data.RecentDayKeys(GetServerTime(), days)) do
+    sum = sum + (byDay[key] or 0)
   end
   return sum
 end
