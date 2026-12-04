@@ -6,6 +6,11 @@ local ns = select(2, ...)
 -- same conventional-commit grouping used for the GitHub/CurseForge release notes.
 ---@type { version: string, notes: string }[]
 ns.changelog = {
+  { version = "12.1.7-r3", notes = [==[
+### Bug Fixes
+- negative gold week, DST-safe playtime days, crafter tie-breaks (#1176)
+
+]==] },
   { version = "12.1.7-r2", notes = [==[
 ### Bug Fixes
 - refresh Roles and DMF views, guard alt profession click (#1173)
