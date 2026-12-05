@@ -317,21 +317,20 @@ local function RestoreBindings(binds, bindingSet)
   end
   for i = 1, GetNumBindings() do
     local _, _, key1, key2 = GetBinding(i)
-    for _, key in ipairs({ key1, key2 }) do
-      if key and not wanted[key] then SetBinding(key) end  -- SetBinding(key) with no command unbinds it
-    end
+    -- explicit checks, not ipairs({ key1, key2 }): ipairs stops at a nil key1 and would skip key2
+    -- SetBinding(key) with no command unbinds it
+    if key1 and not wanted[key1] then SetBinding(key1) end
+    if key2 and not wanted[key2] then SetBinding(key2) end
   end
 
   for _, b in ipairs(binds) do
-    for _, key in ipairs({ b.key1, b.key2 }) do
-      if key then
-        local ctx = 1
-        if C_KeyBindings and C_KeyBindings.GetBindingContextForAction then
-          ctx = C_KeyBindings.GetBindingContextForAction(b.command)
-        end
-        SetBinding(key, b.command, ctx)
-      end
+    local ctx = 1
+    if C_KeyBindings and C_KeyBindings.GetBindingContextForAction then
+      ctx = C_KeyBindings.GetBindingContextForAction(b.command)
     end
+    -- a profile entry with only key2 set (key1 nil) must still bind key2
+    if b.key1 then SetBinding(b.key1, b.command, ctx) end
+    if b.key2 then SetBinding(b.key2, b.command, ctx) end
   end
   -- Persist into the set the profile was captured under (1=account, 2=per-character),
   -- not merely whatever is active now — otherwise an account-set profile restored while
