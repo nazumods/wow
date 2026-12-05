@@ -81,6 +81,29 @@ end)
 
 -- Auction House browse list ────────────────────────────────────────────────────
 
+-- The row glow is our OWN texture on the row, never Blizzard's `SelectedHighlight`. This hook runs
+-- after Blizzard's alternate-row/selection callback (Blizzard_AuctionHouseItemList.lua:188-191), which
+-- owns that highlight: hiding it for untinted rows erased the real selection, and forcing it on for
+-- tinted ones left a stale glow. An overlay we create and fully control can be shown/hidden without
+-- ever reading or restoring Blizzard's state (rows are recycled, so any saved copy would go stale).
+local function setRowGlow(button, r, g, b)
+  local glow = button._suiTint
+  if r then
+    if not glow then
+      glow = button:CreateTexture(nil, "BORDER")
+      glow:SetAllPoints(button)
+      glow:SetTexture("Interface\\Buttons\\WHITE8X8")
+      glow:SetBlendMode("ADD")
+      button._suiTint = glow
+    end
+    glow:SetVertexColor(r, g, b)
+    glow:SetAlpha(0.2)
+    glow:Show()
+  elseif glow then
+    glow:Hide()
+  end
+end
+
 EventUtil.ContinueOnAddOnLoaded("Blizzard_AuctionHouseUI", function()
   local scrollBox = AuctionHouseFrame.BrowseResultsFrame.ItemList.ScrollBox
 
@@ -98,15 +121,8 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_AuctionHouseUI", function()
         end
         local r, g, b, desat
         if link then r, g, b, desat = tintFor(link) end
-        if r then
-          button.SelectedHighlight:Show()
-          button.SelectedHighlight:SetVertexColor(r, g, b)
-          button.SelectedHighlight:SetAlpha(0.2)
-        else
-          r, g, b, desat = 1, 1, 1, false
-          button.SelectedHighlight:SetVertexColor(1, 1, 1)
-          button.SelectedHighlight:Hide()  -- else a toggled-off row keeps a white ADD-blend glow until the next scroll
-        end
+        setRowGlow(button, r, g, b)
+        if not r then r, g, b, desat = 1, 1, 1, false end
         cell.Icon:SetVertexColor(r, g, b)
         if cell.IconBorder then cell.IconBorder:SetVertexColor(r, g, b) end
         cell.Icon:SetDesaturated(desat)
