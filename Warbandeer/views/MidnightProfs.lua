@@ -64,21 +64,10 @@ local function midnightSkill(toon, skillLineID)
   return nil, nil
 end
 
--- Finds the character's profession object from the basic broker for a given skill line.
-local function findProf(toon, skillLineID)
-  local profs = toon.basic and toon.basic.professions
-  if not profs then return nil end
-  for _, slot in ipairs({"primary", "secondary", "fishing", "cooking"}) do
-    local p = profs[slot]
-    if p and p.skillID == skillLineID then return p end
-  end
-  return nil
-end
-
 -- Builds a single cell showing "skill [conc]" for crafting profs or "skill" for others.
 -- Uses embedded WoW color codes so skill and concentration can be colored independently.
 local function profCell(toon, prof)
-  local p = findProf(toon, prof.id)
+  local p = ns.data.FindProf(toon, prof.id)
   if not p then return { text = C_GREY .. "—" .. C_END, justifyH = ui.justify.Center } end
 
   -- Skill level: prefer Midnight-specific from professions broker, fall back to basic.
@@ -373,7 +362,7 @@ function MidnightProfs:BuildFilter(parent)
 end
 
 local function profSortKey(toon, prof)
-  local p = findProf(toon, prof.id)
+  local p = ns.data.FindProf(toon, prof.id)
   if not p then return 0 end
   if prof.hasCon then return midnightSkill(toon, prof.id) or p.skillLevel or 0 end
   return p.skillLevel or 0

@@ -77,6 +77,8 @@ function M.loadTooltips(opts)
     api = { GetAllCharacters = function() return opts.toons or {} end },
   }
   setGlobal("LibNAddOn", function() return ns end)
+  -- FindProfession / GetProfIntentRank live in WarbandeerApi (Warbandeer_Characters), not in Known
+  assert(loadfile("Warbandeer_Characters/profhelpers.lua"))("Warbandeer_Characters", ns)
   assert(loadfile("ShadowsOfUI-Known/core.lua"))("ShadowsOfUI-Known", ns)
   -- the real guild.lua is async and needs a guild; tooltip.lua only calls ns.GuildCrafters
   ns.GuildCrafters = function() return opts.guild and opts.guild[1], opts.guild and opts.guild[2] end
