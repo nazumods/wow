@@ -43,10 +43,31 @@ local COL_GUTTER = 5
 -- declared widths untouched.
 local FIT_FIXED = ns.flavor and ns.flavor.isForever or false
 
+-- TableFrame:SetColumns reuses a column's frames by `colInfo.key`, so the key must change whenever
+-- something fixed at frame-build time does. The one such thing here is the last column's header
+-- `padding` (set in buildColInfo below), and Gold — normally last — is itself toggleable, so
+-- "last" is part of a column's frame identity: the spec is its key, and while last it has a second,
+-- stable key of its own. Each column therefore owns at most two header bundles, however often the
+-- settings are toggled.
+local lastKeys = setmetatable({}, { __mode = "k" })
+---@param c SummaryColumn
+---@param isLast boolean
+---@return table
+local function frameKey(c, isLast)
+  if not isLast then return c end
+  local k = lastKeys[c]
+  if not k then
+    k = {}
+    lastKeys[c] = k
+  end
+  return k
+end
+
 local function buildColInfo(cols)
   return ns.lua.lists.map(cols, function(c, i)
     local info = {}
     for k, v in pairs(c.colInfo) do info[k] = v end
+    info.key = frameKey(c, i == #cols)
     if info.name and info.name ~= "" then info.name = info.name:upper() end
     if i > 1 then info.padLeft = (info.padLeft or 0) + COL_GUTTER end
     -- inset the outer columns' cells so they don't sit against the table edges
@@ -110,7 +131,7 @@ local ClassSummary = Class(TableFrame, function(self)
 
   -- Dev-only column-boundary guides (toggled by /wb debug); off by default. Built last so
   -- they sit at the final, post-autosize column boundaries.
-  if ns.db.settings.debug then self:_buildColumnGuides() end
+  self:_syncColumnGuides()
 end, {
   faction = "alliance",
   backdrop = {color = ns.Colors.TransparentBlack},
@@ -163,20 +184,52 @@ end
 -- totals stay on their column boundaries after a column resizes? Parented into rowArea so the
 -- guides clip to the scroll viewport and draw over the scrolled cells (the header/footer bands
 -- are out of scope); anchored to each TableCol's right edge, drawn after AutosizeColumn so they
--- sit at the final boundaries. A /wb debug toggle rebuilds the view so they appear/vanish.
-function ClassSummary:_buildColumnGuides()
-  for i = 1, #self.cols - 1 do
-    Texture:new{
-      parent = self.rowArea,
-      layer = ui.layer.Overlay,
-      position = {
-        TopLeft = {self.cols[i], ui.edge.TopRight, 0, 0},
-        BottomLeft = {self.cols[i], ui.edge.BottomRight, 0, 0},
-        Width = 1,
-      },
-      color = {1, 0, 0, 0.8},
-    }
+-- sit at the final boundaries. Pooled (one Texture per boundary, re-anchored and hidden rather
+-- than recreated) because a /wb debug toggle or a column toggle re-syncs them: with debug off
+-- they are all hidden, with it on each boundary gets a guide.
+function ClassSummary:_syncColumnGuides()
+  local guides = self._guides or {}
+  self._guides = guides
+  local want = ns.db.settings.debug and (#self.cols - 1) or 0
+  for i = 1, math.max(want, #guides) do
+    local g = guides[i]
+    if i > want then
+      g:Hide()
+    else
+      if not g then
+        g = Texture:new{
+          parent = self.rowArea,
+          layer = ui.layer.Overlay,
+          position = { Width = 1 },
+          color = {1, 0, 0, 0.8},
+        }
+        guides[i] = g
+      end
+      g:ClearAllPoints()
+      g:TopLeft(self.cols[i], ui.edge.TopRight, 0, 0)
+      g:BottomLeft(self.cols[i], ui.edge.BottomRight, 0, 0)
+      g:Show()
+    end
   end
+end
+
+-- Swap this table to the current visible column set in place (TableFrame:SetColumns), reusing
+-- the frames of every column that has been shown before. Re-derives the row-iteration list
+-- (`columns`/`_columns`) and the colInfo (with the DMF column appended while the faire is open,
+-- as at construction), then leaves the cell CONTENT stale on purpose: the next OnBeforeShow
+-- re-feeds data, footer and autosize for the new columns, which showing the table triggers.
+---@param cols SummaryColumn[]  the visible column set (ns.VisibleSummaryColumns)
+function ClassSummary:SetVisibleColumns(cols)
+  self.columns = ns.lua.lists.map(cols)
+  self._columns = self.columns
+  local infos = buildColInfo(cols)
+  local dmf = ns.SummaryDMFColumn()
+  if dmf then
+    infos[#infos + 1] = ns.SummaryDMFColInfo(dmf)
+    self._columns[#self._columns + 1] = dmf
+  end
+  self:SetColumns(infos)
+  self:_syncColumnGuides()
 end
 
 -- This table's roster, sorted by level/ilvl/name. "both" returns the whole warband
@@ -265,6 +318,9 @@ function ClassSummary:OnBeforeShow()
   end
   -- Re-sorting can move characters between rows, so refresh resting backdrops.
   for i in ipairs(self.rows) do self:restRow(i) end
+  -- The footer band is re-anchored under the scroll host with a fixed width (SummaryView's
+  -- makeTable), so it must follow the table's width as columns are swapped or autosized.
+  self.footerRow:Width(self:Width())
 end
 
 ---@class SummaryView: Frame
@@ -377,6 +433,15 @@ function SummaryView:layout()
 
   self:Width(scroll:Width())
   self:Height(headerH + capH + footerH)
+end
+
+-- Swap all three roster tables to the current VisibleSummaryColumns in place, so a column
+-- show/hide setting costs no new frames. Cell content is refreshed when a roster is next shown: the
+-- active one on the layout() the caller runs next (SetShown runs its OnBeforeShow), the others when
+-- setFaction reaches them. No font re-heal: the cold-session glitch never recurs within a session.
+function SummaryView:SetColumns()
+  local cols = ns.VisibleSummaryColumns()
+  for _, f in ipairs(FACTIONS) do self[f]:SetVisibleColumns(cols) end
 end
 
 ---@param mode "alliance"|"horde"|"both"

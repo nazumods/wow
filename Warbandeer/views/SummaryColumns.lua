@@ -174,16 +174,14 @@ local isDMF = function()
   return found
 end
 
--- Append the DMF weekly column while the faire is open. The column spec is built once and
--- reused, but detection (`isDMF()`) re-runs on every table build: a positive result is never
--- cached, so a table built after the faire ends (or rebuilt next month) drops the column, and
--- a negative result never sticks either (the calendar may not have been loaded on the first
--- build). addCol runs for *every* table -- the Alliance and Horde ClassSummary frames are
--- built separately.
+-- The DMF weekly column spec while the faire is open, else nil. The spec is built once and
+-- reused, but detection (`isDMF()`) re-runs on every call: a positive result is never cached, so
+-- a table built (or re-columned) after the faire ends drops the column, and a negative result
+-- never sticks either (the calendar may not have been loaded on the first call).
 ---@class Warbandeer
----@field SummaryColumnsDelayed fun(view: TableFrame)  appends the DMF column while the faire is open
+---@field SummaryDMFColumn fun(): SummaryColumn?  the DMF column while the faire is open
 ---@field _dmfColumn SummaryColumn?  DMF column spec, created the first time the faire is seen
-ns.SummaryColumnsDelayed = function(view)
+function ns.SummaryDMFColumn()
   if not isDMF() then return end
   if not ns._dmfColumn then
     ns._dmfColumn = SummaryColumn:new{
@@ -194,15 +192,33 @@ ns.SummaryColumnsDelayed = function(view)
       end,
     }
     -- Not inserted into ns.SummaryColumns (and so not user-toggleable): it's a
-    -- dynamic, faire-only column appended per-table below. Keeping it out of the
+    -- dynamic, faire-only column appended per-table. Keeping it out of the
     -- global list also keeps VisibleSummaryColumns + the settings panel stable.
   end
-  -- shallow-copy so addCol's stored colInfo entry is never the column's shared
-  -- table (the muted header color now comes from the theme)
+  return ns._dmfColumn
+end
+
+-- colInfo for the DMF column: a shallow copy so a table's stored entry is never the column's
+-- shared table, keyed by the column spec so TableFrame:SetColumns reuses its frames across
+-- rebuilds (see SummaryView's buildColInfo, which keys every other column the same way).
+---@param dmf SummaryColumn
+---@return table
+function ns.SummaryDMFColInfo(dmf)
   local info = {}
-  for k, v in pairs(ns._dmfColumn.colInfo) do info[k] = v end
-  view:addCol(info)
+  for k, v in pairs(dmf.colInfo) do info[k] = v end
+  info.key = dmf  -- after the copy, like buildColInfo, so a stray `key` in the spec's colInfo can't win
+  return info
+end
+
+-- Append the DMF weekly column to a freshly built table while the faire is open. addCol runs for
+-- *every* table -- the Alliance, Horde and Both ClassSummary frames are built separately.
+---@class Warbandeer
+---@field SummaryColumnsDelayed fun(view: TableFrame)  appends the DMF column while the faire is open
+ns.SummaryColumnsDelayed = function(view)
+  local dmf = ns.SummaryDMFColumn()
+  if not dmf then return end
+  view:addCol(ns.SummaryDMFColInfo(dmf))
   -- keep the table's row-iteration list (self._columns) aligned with its rendered
   -- columns: the row builders walk _columns, so DMF must be appended there too
-  insert(view._columns, ns._dmfColumn)
+  insert(view._columns, dmf)
 end
