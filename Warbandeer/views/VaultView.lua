@@ -6,17 +6,11 @@ if not ns:Supports("greatVault") then return end
 ---@type LibNUI
 local ui = ns.ui
 local theme = ns.theme
-local Class, Texture, Button, Label = ns.lua.Class, ui.Texture, ui.Button, ui.Label
+local Class, Label = ns.lua.Class, ui.Label
 local map = ns.lua.lists.map
 
--- Faction modes, left→right (also the segment order) — the Alliance/Horde/Both display methodology
--- is modelled on the Summary view's, kept self-contained here so Summary stays untouched.
+-- Faction modes, left→right (also the segment order of the shared control, views/FactionFilter.lua).
 local FACTIONS = { "alliance", "horde", "both" }
-local FACTION_COLOR = {
-  alliance = { 0.40, 0.733, 1.0, 1 },
-  horde    = { 1.0,  0.125, 0.125, 1 },
-  both     = theme.colors.gold,
-}
 
 local SCROLLBAR_W = 16
 local WINDOW_CHROME = 34
@@ -216,18 +210,9 @@ function VaultView:setFaction(mode)
   if ns.MainWindow then ns.MainWindow:Fit() end
 end
 
--- Cold-session cell-font heal, once per faction, one tick after it first becomes visible (see
--- ns.HealCellFonts): only the shown roster can be healed, so the two that start hidden are healed
--- the first time they're switched to.
+-- Faction filter + cold-session font heal (once per faction): see views/FactionFilter.lua.
 ---@param faction "alliance"|"horde"|"both"
-function VaultView:_healFaction(faction)
-  if self._healed[faction] then return end
-  ns:after(50, function()
-    if self._faction ~= faction then return end
-    self._healed[faction] = true
-    ns.HealCellFonts(self[faction])
-  end)
-end
+function VaultView:_healFaction(faction) ns.FactionFilter.Heal(self, faction) end
 
 function VaultView:OnBeforeShow()
   ns.api:RefreshCurrentCharacterField("weeklies", "vault")
@@ -240,66 +225,9 @@ function VaultView:OnBeforeShow()
   self:layout()
 end
 
--- Segment order, left to right, for both build + update (mirrors the Summary faction control).
-local FACTION_SEGS = {
-  { mode = "alliance", label = "ALLIANCE", icons = { true },        w = 82 },
-  { mode = "horde",    label = "HORDE",    icons = { false },       w = 62 },
-  { mode = "both",     label = "BOTH",     icons = { true, false }, w = 74 },
-}
-
--- Faction filter: a joined 3-segment control (Alliance / Horde / Both), one active at a time. Each
--- segment is a bordered box with its faction crest(s) + a mono-caps label; the active one is tinted
--- its faction accent, inactive ones muted. Built into the titlebar by MainWindow.
+-- Built into the titlebar by MainWindow.
 ---@param parent Frame
 ---@return Frame
-function VaultView:BuildFilter(parent)
-  local BH, PAD, ICON, GAP, IGAP = 20, 6, 13, 4, 2
-  local totalW = 0
-  for _, s in ipairs(FACTION_SEGS) do totalW = totalW + s.w end
-  local box = ui.Frame:new{ parent = parent, position = { Width = totalW, Height = BH } }
+function VaultView:BuildFilter(parent) return ns.FactionFilter.Build(self, parent) end
 
-  self._segments = {}
-  local x = 0
-  for _, seg in ipairs(FACTION_SEGS) do
-    local b = ui.Frame:new{ parent = box, position = { Left = { box, ui.edge.Left, x, 0 }, Width = seg.w, Height = BH } }
-    b.border = Texture:new{ parent = b, layer = ui.layer.Background, position = { All = true } }
-    Texture:new{ parent = b, layer = ui.layer.Border, color = { 0.05, 0.05, 0.06, 0.92 },
-      position = { TopLeft = { 1, -1 }, BottomRight = { -1, 1 } } }
-    b.button = Button:new{ parent = b, position = { All = true }, glow = false,
-      OnClick = function() self:setFaction(seg.mode) end }
-    local isz = #seg.icons > 1 and 11 or ICON
-    local ix = PAD
-    for _, isAlliance in ipairs(seg.icons) do
-      local ico = ns.factionIcon[isAlliance]
-      local t = Texture:new{ parent = b.button, layer = ui.layer.Artwork, position = { Left = { ix, 0 }, Size = { isz, isz } } }
-      t:Texture(ico.path)
-      t:Coords(unpack(ico.coords))
-      t:SetVertexColor(unpack(ico.vertexColor))
-      ix = ix + isz + IGAP
-    end
-    b.label = Label:new{ parent = b.button, fontInfo = { theme.fonts.caps[1], 10 },
-      position = { Left = { ix - IGAP + GAP, 0 } }, text = seg.label }
-    self._segments[seg.mode] = b
-    x = x + seg.w
-  end
-
-  self._filter = box
-  self:updateFilter()
-  return box
-end
-
--- Tint each segment to reflect the active faction (accent border + label vs. muted + dimmed).
-function VaultView:updateFilter()
-  if not self._segments then return end
-  for _, seg in ipairs(FACTION_SEGS) do
-    local b = self._segments[seg.mode]
-    if b then
-      local active = self._faction == seg.mode
-      local col = active and FACTION_COLOR[seg.mode] or theme.colors.muted
-      b.label:Color(col)
-      local bc = active and FACTION_COLOR[seg.mode] or theme.colors.border
-      b.border:Color(bc[1], bc[2], bc[3], active and 0.9 or 0.4)
-      b.button:Alpha(active and 1 or 0.7)
-    end
-  end
-end
+function VaultView:updateFilter() ns.FactionFilter.Update(self) end

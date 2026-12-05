@@ -2,7 +2,7 @@
 local ns = select(2, ...)
 local ui = ns.ui
 local filter = ns.lua.lists.filter
-local Class, TableFrame, Texture, Button, Label = ns.lua.Class, ui.TableFrame, ui.Texture, ui.Button, ui.Label
+local Class, TableFrame, Texture = ns.lua.Class, ui.TableFrame, ui.Texture
 local theme = ns.theme
 
 -- Faction modes, left→right (also the segment order).
@@ -20,14 +20,6 @@ local WINDOW_CHROME = 34
 local function maxTableHeight()
   return UIParent:GetHeight() * 0.95 - WINDOW_CHROME
 end
-
--- Faction accent colours for the toggle (Alliance blue / Horde red / Both gold),
--- matching the ns.factionIcon tints; the neutral "both" state borrows the theme gold.
-local FACTION_COLOR = {
-  alliance = {0.40, 0.733, 1.0, 1},
-  horde    = {1.0,  0.125, 0.125, 1},
-  both     = theme.colors.gold,
-}
 
 -- Build the colInfo list for a given (visible) column set: shallow-copy each
 -- column's colInfo with uppercased text headers (icon-only columns have no name
@@ -397,119 +389,15 @@ function SummaryView:setFaction(mode)
   if ns.MainWindow then ns.MainWindow:Fit() end
 end
 
--- Apply the cold-session cell-font heal to a faction's table one tick after it first
--- becomes visible, once per faction. The rasterization glitch (ns.HealCellFonts) only
--- re-rasterizes a string that is actually being drawn, so a table healed while hidden
--- keeps its blank name/Played/Titles cells; the login character's side is healed at
--- build, the other two the first time they're switched to. Marked healed only once the
--- heal actually runs on the still-visible table — so switching away inside the 50ms
--- window before it fires re-heals on the next switch-to instead of being lost. No-op
--- after the first successful heal (the glitch never recurs within a session).
+-- Faction filter + cold-session font heal: see views/FactionFilter.lua.
 ---@param faction "alliance"|"horde"|"both"
-function SummaryView:_healFaction(faction)
-  if self._healed[faction] then return end
-  ns:after(50, function()
-    if self._faction ~= faction then return end  -- switched away before firing; retry next time
-    self._healed[faction] = true
-    ns.HealCellFonts(self[faction])
-  end)
-end
+function SummaryView:_healFaction(faction) ns.FactionFilter.Heal(self, faction) end
 
--- Segment order, left to right, for both build + update.
-local FACTION_SEGS = {
-  { mode = "alliance", label = "ALLIANCE", icons = {true},        w = 82 },
-  { mode = "horde",    label = "HORDE",    icons = {false},       w = 62 },
-  { mode = "both",     label = "BOTH",     icons = {true, false}, w = 74 },
-}
-
--- Faction filter: a joined 3-segment control (Alliance / Horde / Both), one active
--- at a time. Each segment is a bordered box (butted together so the borders read as
--- dividers), carrying its faction icon(s) + a mono-caps label; the "both" segment
--- shows both crests. The active segment is tinted its faction accent (Alliance blue /
--- Horde red / Both gold) on border + label, inactive ones muted + dimmed. Modelled on
--- GearView's armor-type strip. Clicking a segment switches the shown roster.
 ---@param parent Frame
 ---@return Frame
-function SummaryView:BuildFilter(parent)
-  local BH, PAD, ICON, GAP, IGAP = 20, 6, 13, 4, 2
-  local totalW = 0
-  for _, s in ipairs(FACTION_SEGS) do totalW = totalW + s.w end
-  local box = ui.Frame:new{
-    parent = parent,
-    position = { Width = totalW, Height = BH },
-  }
+function SummaryView:BuildFilter(parent) return ns.FactionFilter.Build(self, parent) end
 
-  self._segments = {}
-  local x = 0
-  for _, seg in ipairs(FACTION_SEGS) do
-    local b = ui.Frame:new{
-      parent = box,
-      position = { Left = {box, ui.edge.Left, x, 0}, Width = seg.w, Height = BH },
-    }
-    -- faction-accent 1px border with a dark interior
-    b.border = Texture:new{
-      parent = b, layer = ui.layer.Background,
-      position = { All = true },
-    }
-    Texture:new{
-      parent = b, layer = ui.layer.Border, color = {0.05, 0.05, 0.06, 0.92},
-      position = { TopLeft = {1, -1}, BottomRight = {-1, 1} },
-    }
-    b.button = Button:new{
-      parent = b,
-      position = { All = true },
-      glow = false,
-      OnClick = function() self:setFaction(seg.mode) end,
-    }
-    -- faction crest(s), laid out left→right so they never collide; the "both"
-    -- segment shows two slightly-smaller crests side by side.
-    local isz = #seg.icons > 1 and 11 or ICON
-    local ix = PAD
-    for _, isAlliance in ipairs(seg.icons) do
-      local ico = ns.factionIcon[isAlliance]
-      local t = Texture:new{
-        parent = b.button, layer = ui.layer.Artwork,
-        position = { Left = {ix, 0}, Size = {isz, isz} },
-      }
-      t:Texture(ico.path)
-      t:Coords(unpack(ico.coords))
-      t:SetVertexColor(unpack(ico.vertexColor))
-      ix = ix + isz + IGAP
-    end
-    local iconRight = ix - IGAP
-    b.label = Label:new{
-      parent = b.button,
-      -- mono caps (like the column headers) — crisper than the soft Hanken display
-      -- font at this size, and consistent with the rest of the chrome
-      fontInfo = {theme.fonts.caps[1], 10},
-      position = { Left = {iconRight + GAP, 0} },
-      text = seg.label,
-    }
-    self._segments[seg.mode] = b
-    x = x + seg.w
-  end
-
-  self._filter = box
-  self:updateFilter()
-  return box
-end
-
--- Tint each segment to reflect the active faction (accent border + label + full
--- opacity vs. muted + dimmed).
-function SummaryView:updateFilter()
-  if not self._segments then return end
-  for _, seg in ipairs(FACTION_SEGS) do
-    local b = self._segments[seg.mode]
-    if b then
-      local active = self._faction == seg.mode
-      local col = active and FACTION_COLOR[seg.mode] or theme.colors.muted
-      b.label:Color(col)
-      local bc = active and FACTION_COLOR[seg.mode] or theme.colors.border
-      b.border:Color(bc[1], bc[2], bc[3], active and 0.9 or 0.4)
-      b.button:Alpha(active and 1 or 0.7)
-    end
-  end
-end
+function SummaryView:updateFilter() ns.FactionFilter.Update(self) end
 
 function SummaryView:OnBeforeShow()
   ns.api:RefreshCurrentCharacterField("weeklies", "keystone")

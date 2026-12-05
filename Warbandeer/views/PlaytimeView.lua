@@ -46,16 +46,10 @@ local function formatTotalTime(seconds)
   return table.concat(parts, " ")
 end
 
--- Sum the per-day playtime buckets over the last `days` LOCAL calendar days
--- (today back). Keys are local "YYYY-MM-DD" (see data/playtime.lua), so we walk
--- the same keys backwards from the current server epoch.
+-- Sum the per-day playtime buckets over the last `days` LOCAL calendar days (today back);
+-- keys are local "YYYY-MM-DD" (see data/playtime.lua).
 local function recentSum(byDay, days)
-  if not byDay then return 0 end
-  local sum = 0
-  for _, key in ipairs(ns.data.RecentDayKeys(GetServerTime(), days)) do
-    sum = sum + (byDay[key] or 0)
-  end
-  return sum
+  return ns.data.SumRecentDays(byDay, GetServerTime(), days)
 end
 
 -- Per-day cells read blank rather than "0m" when there's nothing, so a character

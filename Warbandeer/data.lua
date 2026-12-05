@@ -325,3 +325,18 @@ function ns.data.RecentDayKeys(now, days)
   end
   return keys
 end
+
+-- Sum a per-day bucket table ({ ["YYYY-MM-DD"] = seconds }) over the last `days` local calendar
+-- days ending today. Missing days count 0; a nil table sums to 0.
+---@param byDay table<string, number>?
+---@param now integer  server epoch seconds
+---@param days integer
+---@return number
+function ns.data.SumRecentDays(byDay, now, days)
+  if not byDay then return 0 end
+  local sum = 0
+  for _, key in ipairs(ns.data.RecentDayKeys(now, days)) do
+    sum = sum + (byDay[key] or 0)
+  end
+  return sum
+end
