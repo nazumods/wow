@@ -70,3 +70,23 @@ describe("Warbandeer ns.data.RecentDayKeys", function()
     end
   end)
 end)
+
+describe("Warbandeer ns.data.SumRecentDays", function()
+  local now = 1700000000
+
+  it("sums only the buckets inside the window, today included", function()
+    local ns = load()
+    local keys = ns.data.RecentDayKeys(now, 10)
+    local byDay = { [keys[1]] = 60, [keys[3]] = 30, [keys[7]] = 5, [keys[8]] = 1000 }
+    assert.equal(60, ns.data.SumRecentDays(byDay, now, 1))
+    assert.equal(95, ns.data.SumRecentDays(byDay, now, 7))
+    assert.equal(1095, ns.data.SumRecentDays(byDay, now, 10))
+  end)
+
+  it("treats missing days and a nil table as zero", function()
+    local ns = load()
+    assert.equal(0, ns.data.SumRecentDays(nil, now, 7))
+    assert.equal(0, ns.data.SumRecentDays({}, now, 7))
+    assert.equal(0, ns.data.SumRecentDays({ ["1999-01-01"] = 99 }, now, 7))
+  end)
+end)
