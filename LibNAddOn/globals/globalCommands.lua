@@ -12,7 +12,8 @@ local globalCommands = {
     aliases = {"/rl"},
     handler = ReloadUI,
   },
-  FRAMESTACK = {
+  -- Private key: "FRAMESTACK" is Blizzard's own, and overwriting it drops /framestack and /fstack.
+  LIBN_FRAMESTACK = {
     aliases = {"/fs"},
     handler = function()
       C_AddOns.LoadAddOn("Blizzard_DebugTools")

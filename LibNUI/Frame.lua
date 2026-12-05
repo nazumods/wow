@@ -197,7 +197,11 @@ end
 ---@param name string  attribute name
 ---@param value any?
 ---@return any  the attribute value when getting
-function Frame:Attribute(name, value) return value == nil and self._widget:GetAttribute(name) or self._widget:SetAttribute(name, value) end
+function Frame:Attribute(name, value)
+  -- Explicit `if`: `and/or` would turn a nil/false attribute read into SetAttribute(name, nil).
+  if value == nil then return self._widget:GetAttribute(name) end
+  return self._widget:SetAttribute(name, value)
+end
 
 -- Toggle mouse interactivity so the frame can receive OnEnter/OnLeave/OnMouseUp.
 ---@param enabled boolean?  defaults to true

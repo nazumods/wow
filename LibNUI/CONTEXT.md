@@ -53,7 +53,7 @@ OOP UI widget library. Every widget wraps a backing WoW object (`self._widget`) 
 | `settings/SettingsFrame.lua` | `SettingsFrame` — WoW Settings panel container; `AddControl`, `Register(Sub)category` |
 | `settings/TextSetting.lua` | `TextSetting` — label + EditBox bound to `table[field]` |
 | `settings/ToggleSetting.lua` | `ToggleSetting` — label + CheckButton bound to `table[field]` |
-| `debug.lua` | `/wdebug <lua>` — eval arbitrary Lua (expression or statement) and show the dump/print output in `ui.ShowCopyWindow`. Registered as a raw slash (`SLASH_WDEBUG1`), not via the `/nui` dispatcher, so the whole arg string is the code |
+| `debug.lua` | `/wdebug <lua>` — eval arbitrary Lua (expression or statement) and show the dump/print output in `ui.ShowCopyWindow`. Registered as a raw slash (`SLASH_WDEBUG1`), not via the `/nui` dispatcher, so the whole arg string is the code. The dump is cycle-safe (`seen` tracks only the current path, so a table shared by two siblings prints twice), sorts numeric keys numerically, and stops after 2000 entries with a `-- truncated` marker |
 
 ## Class Hierarchy
 
@@ -199,7 +199,7 @@ Any key matching a method on the instance is valid; tables are unpacked, scalars
 | `SegmentedToggle` | `options` (`{key,label}[]`), `selected` (initial key; nil lights none), `height` (20), `padding` (24), `activeColor` (`"gold"` → `"header"`), `inactiveColor`, `fillColor`, `textColor` (`"text"`), `font` (defaults to the theme's `caps` slot at 10), `onSelect(self, key)`. Methods: `Select(key)`, `Selected()`. Width is computed, not passed |
 | `Tooltip` | inherits CleanFrame; `lines`, `maxHeight` (clips into scrollable viewport); `strata` (`DIALOG`), `background` (`{0,0,0,0.7}`), `inset` (3) |
 | `SettingsFrame` | `heading` (`{text,fontObj,color}`), `headingText` |
-| `TextSetting` / `ToggleSetting` | `label`, `table`, `field`, (`editor`), `SettingChanged` |
+| `TextSetting` / `ToggleSetting` | `label`, `table`, `field`, (`editor`), `SettingChanged` (optional override; no default handler — unset means silent) |
 
 ### `AutoWidget` dispatch
 

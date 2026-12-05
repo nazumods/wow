@@ -129,7 +129,11 @@ function Region:Right(...) self:SetPoint(ui.edge.Right, ...) end
 ---@param y number?  height
 ---@return number? width  when getting
 ---@return number? height  when getting
-function Region:Size(x, y) return x == nil and self._widget:GetSize() or self._widget:SetSize(x, y) end
+function Region:Size(x, y)
+  -- Explicit `if`: `and/or` would truncate GetSize() to its first value (the width).
+  if x == nil then return self._widget:GetSize() end
+  return self._widget:SetSize(x, y)
+end
 
 ---@param w number?
 ---@return number?  the width when getting

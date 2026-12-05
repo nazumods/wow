@@ -310,10 +310,12 @@ function TableFrame:_rebind()
         }
       elseif data then
         cell:update(data)
+        cell._blank = nil
         cell:Show()
       elseif cell then
         -- The incoming row has nothing for this column; blank the slot rather than leaving the
         -- previous occupant's content sitting under a different row's data.
+        cell._blank = true
         cell:Hide()
       end
     end
@@ -355,7 +357,7 @@ function TableFrame:ResizeRows(n)
   for i = 1, #self.rows do
     local shown = i <= n
     self.rows[i]:SetShown(shown)
-    for _, cell in pairs(self.cells[i]) do cell:SetShown(shown) end
+    for _, cell in pairs(self.cells[i]) do cell:SetShown(shown and not cell._blank) end
   end
 end
 
@@ -688,7 +690,19 @@ function TableFrame:update()
           data = data,
         }
       elseif data then
-        self.cells[rowN][colN]:update(data)
+        local cell = self.cells[rowN][colN]
+        cell:update(data)
+        -- Re-show only a cell this method blanked; a plain Show() here would also resurrect cells
+        -- of rows a prior ResizeRows(n) hid (they parent to the row area, not the row).
+        if cell._blank then
+          cell._blank = nil
+          cell:Show()
+        end
+      elseif self.cells[rowN][colN] then
+        -- No data for this column any more: blank the cell instead of leaving the old value.
+        local cell = self.cells[rowN][colN]
+        cell._blank = true
+        cell:Hide()
       end
     end
   end

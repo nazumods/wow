@@ -12,9 +12,13 @@ local function OnEvent(self, e, ...)
   if self[e] and type(self[e]) == "function" then
     self[e](self, ...)
   end
-  if self._eventHandlers[e] then
-    for _,h in ipairs(self._eventHandlers[e]) do
-      h(self, ...)
+  local handlers = self._eventHandlers[e]
+  if handlers then
+    -- Walk a snapshot: a handler that unregisters itself (or another) table.removes from the live
+    -- list, which would make this loop skip the next handler.
+    local snapshot = { unpack(handlers) }
+    for i = 1, #snapshot do
+      snapshot[i](self, ...)
     end
   end
 end
