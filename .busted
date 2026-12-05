@@ -22,6 +22,7 @@ return {
       "ShadowsOfUI-Quests/spec",
       "ShadowsOfUI-QuestXP/spec",
       "ShadowsOfUI-Delves/spec",
+      "ShadowsOfUI-Inventory/spec",
       "ShadowsOfUI-Castbar/spec",
       "MouselookToggle/spec",
       "Recycle/spec",
