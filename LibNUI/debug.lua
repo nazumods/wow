@@ -3,15 +3,20 @@ local ns = select(2, ...)
 local ui = ns.ui
 local insert, concat = table.insert, table.concat
 
--- Recursive table dump. Cycle-safe via `seen`.  Output is roughly a Lua-table
--- literal so it can be re-pasted.
+-- Recursive table dump. Cycle-safe via `seen`, which holds only the tables on the current
+-- path (a table shared by two siblings is printed twice, not flagged as a cycle).  Output is
+-- roughly a Lua-table literal so it can be re-pasted, and is capped at MAX_ENTRIES entries so a
+-- huge SavedVariables table can't build a multi-MB string.
 local function escapeString(s)
   return '"' .. s:gsub('\\', '\\\\'):gsub('"', '\\"'):gsub('\n', '\\n') .. '"'
 end
 
-local function dump(v, indent, seen)
+local MAX_ENTRIES = 2000
+
+local function dump(v, indent, seen, budget)
   indent = indent or ""
   seen = seen or {}
+  budget = budget or { n = 0 }
   local t = type(v)
   if t == "string"  then return escapeString(v) end
   if t == "number"  then return tostring(v) end
@@ -19,10 +24,10 @@ local function dump(v, indent, seen)
   if t == "nil"     then return "nil" end
   if t ~= "table"   then return "<"..t..">" end
   if seen[v] then return "<cycle>" end
-  seen[v] = true
 
   -- Compact empty tables.
   if next(v) == nil then return "{}" end
+  seen[v] = true
 
   local lines = {"{"}
   local inner = indent .. "  "
@@ -30,19 +35,29 @@ local function dump(v, indent, seen)
   local keys = {}
   for k in pairs(v) do insert(keys, k) end
   table.sort(keys, function(a, b)
-    if type(a) == type(b) then return tostring(a) < tostring(b) end
+    local ta = type(a)
+    if ta == type(b) then
+      if ta == "number" then return a < b end
+      return tostring(a) < tostring(b)
+    end
     return type(a) < type(b)
   end)
   for _, k in ipairs(keys) do
+    budget.n = budget.n + 1
+    if budget.n > MAX_ENTRIES then
+      insert(lines, inner .. "-- truncated after " .. MAX_ENTRIES .. " entries")
+      break
+    end
     local keyStr
     if type(k) == "string" and k:match("^[%a_][%w_]*$") then
       keyStr = k
     else
       keyStr = "[" .. (type(k) == "string" and escapeString(k) or tostring(k)) .. "]"
     end
-    insert(lines, inner .. keyStr .. " = " .. dump(v[k], inner, seen) .. ",")
+    insert(lines, inner .. keyStr .. " = " .. dump(v[k], inner, seen, budget) .. ",")
   end
   insert(lines, indent .. "}")
+  seen[v] = nil
   return concat(lines, "\n")
 end
 

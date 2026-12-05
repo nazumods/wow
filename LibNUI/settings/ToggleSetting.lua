@@ -30,12 +30,7 @@ local ToggleSetting = Class(Frame, function(self)
     self._toggle:Checked(self.table[self.field])
   end
   self:Height(self._toggle:Height())
-end, {
-  SettingChanged = function(self, state)
-    -- Override this method to handle setting changes
-    ns.Print("Setting changed to:", state)
-  end,
-})
+end)
 ui.ToggleSetting = ToggleSetting
 
 -- Convenience: build a ToggleSetting bound to table[field] and add it.

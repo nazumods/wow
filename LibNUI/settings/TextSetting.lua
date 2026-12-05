@@ -50,10 +50,6 @@ end, {
     width = 100,
     height = 12,
   },
-  SettingChanged = function(self, text)
-    -- Override this method to handle setting changes
-    ns.Print("Setting changed to:", text)
-  end,
 })
 ui.TextSetting = TextSetting
 

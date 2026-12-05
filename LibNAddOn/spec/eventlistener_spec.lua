@@ -149,4 +149,28 @@ describe("LibNAddOn eventListener", function()
       assert.same({ "second" }, calls)  -- "first" was dropped
     end)
   end)
+
+  describe("dispatch while unregistering", function()
+    it("still calls the next handler when a handler unregisters itself", function()
+      local order = {}
+      local h1
+      h1 = function() order[#order + 1] = "h1"; addOn:unregisterEvent("FOO", h1) end
+      local h2 = function() order[#order + 1] = "h2" end
+      addOn:registerEvent("FOO", h1)
+      addOn:registerEvent("FOO", h2)
+      fire("FOO")
+      assert.same({ "h1", "h2" }, order)
+      order = {}
+      fire("FOO")
+      assert.same({ "h2" }, order)
+    end)
+
+    it("survives the whole event being unregistered mid-dispatch", function()
+      local order = {}
+      addOn:registerEvent("FOO", function() order[#order + 1] = "a"; addOn:unregisterEvent("FOO") end)
+      addOn:registerEvent("FOO", function() order[#order + 1] = "b" end)
+      assert.has_no.errors(function() fire("FOO") end)
+      assert.same({ "a", "b" }, order)
+    end)
+  end)
 end)

@@ -135,7 +135,7 @@ function ns.registerSettings(addOn, addOnName, features)
       -- Otherwise it's a top-level group routed through getParent, so its own name
       -- is reusable as a parent (e.g. Warbandeer_Alias nests under "Warbandeer").
       local category = cat.parent
-        and Settings.RegisterVerticalLayoutSubcategory(getParent(cat.parent), cat.title)
+        and ns.getSettingsSubcategory(cat.parent, cat.title)
         or getParent(cat.title)
 
       for _,data in ipairs(cat.fields) do
