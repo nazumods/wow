@@ -272,18 +272,23 @@ end
 -- debounce also coalesces the burst of PET_STABLE_UPDATE fires as pets are dragged around.
 local PETS_REFRESH_DELAY = 300  -- ms; coalesces a burst of pet moves (the data-layer rescan is synchronous)
 local petsRefreshGen = 0
-local function shownPetsPanel()
+local function shownDetail()
   local view = ns.MainWindow and ns.MainWindow:ShownView()
-  return view and view.name == "detail" and view.petsPanel or nil
+  return view and view.name == "detail" and view or nil
 end
 local function refreshPetsOnChange()
-  if not shownPetsPanel() then return end
+  local d = shownDetail()
+  if not (d and d.petsPanel) then return end  -- no roster panel built (never opened / non-pet class): skip the timer
   petsRefreshGen = petsRefreshGen + 1
   local gen = petsRefreshGen
   ns:after(PETS_REFRESH_DELAY, function()
     if gen ~= petsRefreshGen then return end   -- superseded by a later pet change
-    local panel = shownPetsPanel()
-    if panel then panel:Refresh() end          -- no-ops if the panel is toggled off
+    local detail = shownDetail()
+    if not detail then return end
+    -- Both no-op if their panel is toggled off; the tames checklist needs this too or a fresh
+    -- capture stays missing until the panel is reopened (#1111).
+    if detail.petsPanel then detail.petsPanel:Refresh() end
+    if detail.tamesPanel then detail.tamesPanel:Refresh() end
   end)
 end
 
