@@ -1338,6 +1338,7 @@ Inherits `Frame`. Renders a 2D grid with optional column and row headers, altern
 | `set(row, col, el)` | Assign a `Cell` or widget to a position                |
 | `addRow(info)`      | Append a row with info table                           |
 | `addCol(info)`      | Append a column with info table                        |
+| `SetColumns(colInfo)` | Replace the whole column set in place; give each column a unique `key` and its frames are reused when it returns (see CONTEXT.md) |
 | `setFooter(data)`   | Build (or refresh) a totals footer pinned below the rows; `data` is a per-column-index map of cell data (columns absent render no footer cell) — see **Footer row** |
 | `Sort(key?, desc?)` | Read the active sort as `(key, descending)`, or set it programmatically (restyles headers, does **not** fire `onSort`) |
 

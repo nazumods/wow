@@ -44,6 +44,7 @@ local Top, Bottom = ui.edge.Top, ui.edge.Bottom
 ---@field _sortKey? any  key of the active sort column (nil = unsorted)
 ---@field _sortDesc? boolean  active sort direction
 ---@field _sortCols? table[]  {col, key} for every sortable column, driven by `_refreshSortHeaders`
+---@field _colBank? table<any, table>  columns hidden by `SetColumns`, banked by `colInfo[i].key` so a returning key revives its frames (see TableColumns.lua)
 ---@field virtual? boolean  opt-in: build cell frames only for the rows the viewport can show, and
 ---  re-bind them to a sliding window of `data` as it scrolls. Off by default — see `BindViewport`
 ---  for the wiring and the constraints it imposes.
@@ -506,42 +507,54 @@ function TableFrame:set(row, col, element)
   self.cells[row][col] = element
 end
 
+-- Build one column header frame for slot `n` from a colInfo entry, chained after `prev` (nil for
+-- the first column). Shared by `addCol` and `SetColumns` (TableColumns.lua) so a dynamically added
+-- column renders identically to one declared up front.
+---@param n integer  the column's slot (drives the even/odd stripe)
+---@param info table  colInfo entry
+---@param prev TableCol?  the column to its left
+---@return TableCol
+function TableFrame:_makeCol(n, info, prev)
+  local padLeft = (n > 1 and info.padLeft) or 0
+  return TableCol:new{
+    parent = self,
+    name = "$parentCol"..n,
+    label = info.name,
+    -- mirror the constructor's per-column header options so columns added
+    -- dynamically render identically to ones declared up front
+    atlas = info.atlas,
+    atlasSize = info.atlasSize,
+    path = info.path,
+    coords = info.coords,
+    vertexColor = info.vertexColor,
+    iconOffsetX = info.iconOffsetX,
+    color = info.color,
+    padding = info.padding,
+    headerHeight = self.headerHeight,
+    position = {
+      TopLeft = n == 1 and {self.offsetX, 0} or {prev, TopRight, padLeft, 0},
+      Bottom = {},
+      Width = info.width or self.cellWidth,
+    },
+    justifyH = info.justifyH,
+    font = self.colHeaderFont or self.headerFont,
+    tooltip = info.tooltip,
+    sortable = info.sortable,
+    backdrop = info.backdrop or self.backdrop or self.colBackdrop or
+      {color = math.fmod(n, 2) == 0 and "colEven" or "colOdd"},
+  }
+end
+
 -- Append a column, widening the table. `info` matches a colInfo entry.
 ---@param info table
 ---@return TableFrame
 function TableFrame:addCol(info)
   local n = #self.cols + 1
   self.colInfo[n] = info
-  local w = self.colInfo and self.colInfo[n].width or self.cellWidth
-  local padLeft = (n > 1 and self.colInfo[n].padLeft) or 0
-  insert(self.cols, TableCol:new{
-    parent = self,
-    name = "$parentCol"..n,
-    label = self.colInfo[n].name,
-    -- mirror the constructor's per-column header options so columns added
-    -- dynamically render identically to ones declared up front
-    atlas = self.colInfo[n].atlas,
-    atlasSize = self.colInfo[n].atlasSize,
-    path = self.colInfo[n].path,
-    coords = self.colInfo[n].coords,
-    vertexColor = self.colInfo[n].vertexColor,
-    iconOffsetX = self.colInfo[n].iconOffsetX,
-    color = self.colInfo[n].color,
-    padding = self.colInfo[n].padding,
-    headerHeight = self.headerHeight,
-    position = {
-      TopLeft = n == 1 and {self.offsetX, 0} or {self.cols[n-1], TopRight, padLeft, 0},
-      Bottom = {},
-      Width = w,
-    },
-    justifyH = self.colInfo and self.colInfo[n].justifyH,
-    font = self.colHeaderFont or self.headerFont,
-    tooltip = self.colInfo and self.colInfo[n].tooltip,
-    sortable = self.colInfo[n].sortable,
-    backdrop = self.colInfo and self.colInfo[n].backdrop or self.backdrop or self.colBackdrop or
-      {color = math.fmod(n, 2) == 0 and "colEven" or "colOdd"},
-  })
-  self:_wireSortCol(self.cols[n], self.colInfo[n], n)
+  local w = info.width or self.cellWidth
+  local padLeft = (n > 1 and info.padLeft) or 0
+  insert(self.cols, self:_makeCol(n, info, self.cols[n-1]))
+  self:_wireSortCol(self.cols[n], info, n)
   self:Width(self:Width()+w+padLeft)
   self.rowArea:Width(self.rowArea:Width()+w+padLeft)
   return self
@@ -652,6 +665,7 @@ function TableFrame:setFooter(data)
           or self:cellPosition(colN, self.footerRow),
         data = cellData,
       }
+      self.footerCells[colN]._footerJustify = justifyH  -- SetColumns re-anchors a detached footer by it
     else
       self.footerCells[colN]:update(cellData)
     end
