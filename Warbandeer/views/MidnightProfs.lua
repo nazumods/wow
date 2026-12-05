@@ -368,6 +368,27 @@ local function profSortKey(toon, prof)
   return p.skillLevel or 0
 end
 
+-- Order roster entries ({toon, keys}) in place. With a sort column: by that column's key
+-- (ascending when `asc`, else descending), ties by name. With none: highest level first, ties by
+-- name. Name is the tiebreak on every path so the order never shuffles between refreshes.
+---@param entries { toon: Character, keys: table }[]
+---@param col integer?  sort column index (into entry.keys), or nil for the default order
+---@param asc boolean?
+function MidnightProfs.SortEntries(entries, col, asc)
+  if col then
+    sort(entries, function(a, b)
+      local av, bv = a.keys[col], b.keys[col]
+      if av == bv then return a.toon.name < b.toon.name end
+      if asc then return av < bv else return av > bv end
+    end)
+  else
+    sort(entries, function(a, b)
+      if a.toon.basic.level ~= b.toon.basic.level then return a.toon.basic.level > b.toon.basic.level end
+      return a.toon.name < b.toon.name
+    end)
+  end
+end
+
 function MidnightProfs:OnBeforeShow()
   local all = ns.api.GetAllCharacters()
   local toons = {}
@@ -408,20 +429,7 @@ function MidnightProfs:OnBeforeShow()
     insert(entries, { toon = toon, row = row, keys = keys })
   end
 
-  -- sort
-  if self._sortCol then
-    local col, asc = self._sortCol, self._sortAsc
-    sort(entries, function(a, b)
-      local av, bv = a.keys[col], b.keys[col]
-      if av == bv then return a.toon.name < b.toon.name end
-      if asc then return av < bv else return av > bv end
-    end)
-  else
-    sort(entries, function(a, b)
-      if a.toon.basic.level ~= b.toon.basic.level then return a.toon.basic.level > b.toon.basic.level end
-      return a.toon.name < b.toon.name
-    end)
-  end
+  MidnightProfs.SortEntries(entries, self._sortCol, self._sortAsc)
 
   for _ = #self.tbl.rows + 1, #entries do self.tbl:addRow({}) end
   self.tbl:ResizeRows(#entries)

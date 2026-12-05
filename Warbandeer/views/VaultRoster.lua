@@ -125,37 +125,16 @@ function VaultRoster:restRow(i)
   end
 end
 
--- Chain each cell's onEnter/onLeave onto the row hover highlight, and default a cell with no onClick
--- to opening its character in Detail. Each cell is copied so shared getData tables aren't mutated.
+-- Row hover highlight + click-to-Detail on every cell (see ns.DecorateRowCells).
 ---@param cells table
 ---@param i integer
 ---@return table
 function VaultRoster:decorateRow(cells, i)
-  for n, cell in ipairs(cells) do
-    local src = type(cell) == "table" and cell or { text = cell }
-    local copy = {}
-    for k, v in pairs(src) do copy[k] = v end
-    local onEnter, onLeave, onClick = src.onEnter, src.onLeave, src.onClick
-    copy.onEnter = function(s)
-      local row = self.rows[i]
-      if row then row:backdropColor(theme.colors.hover) end
-      if onEnter then onEnter(s) end
-    end
-    copy.onLeave = function(s)
-      self:restRow(i)
-      if onLeave then onLeave(s) end
-    end
-    copy.onClick = function(s)
-      if onClick then onClick(s); return end
-      local toon, w = self._toons[i], ns.MainWindow
-      if toon and w then
-        w:getView("detail"):Select(toon)
-        w:view("detail")
-      end
-    end
-    cells[n] = copy
-  end
-  return cells
+  return ns.DecorateRowCells(cells, {
+    row  = function() return self.rows[i] end,
+    rest = function() self:restRow(i) end,
+    toon = function() return self._toons[i] end,
+  })
 end
 
 function VaultRoster:OnBeforeShow()

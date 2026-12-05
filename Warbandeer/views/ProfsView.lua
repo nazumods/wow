@@ -256,41 +256,17 @@ function ProfsView:_renderCharRows()
   self.emptyHint:SetShown(#entries == 0)
 end
 
--- Make every cell in char row `i` drive the row hover highlight and open that
--- character in the Detail view on click, chaining onto any existing cell handlers
--- (so the name's realm tooltip keeps working). Each cell is a shallow COPY of the
--- source data — the faction-icon cell is a shared table object (ns.factionIcon[...]),
--- so mutating it in place would chain wrappers across every row sharing it.
+-- Row hover highlight + click-to-Detail on every cell in char row `i` (see ns.DecorateRowCells).
 ---@param cells table  the row's per-column cell data array
 ---@param i integer    row index
 ---@param toon table   the character this row represents
 ---@return table cells
 function ProfsView:decorateCharRow(cells, i, toon)
-  for n, cell in ipairs(cells) do
-    local src = type(cell) == "table" and cell or { text = cell }
-    local copy = {}
-    for k, v in pairs(src) do copy[k] = v end
-    local onEnter, onLeave, onClick = src.onEnter, src.onLeave, src.onClick
-    copy.onEnter = function(s)
-      local row = self.charTable.rows[i]
-      if row then row:backdropColor(theme.colors.hover) end
-      if onEnter then onEnter(s) end
-    end
-    copy.onLeave = function(s)
-      self:restCharRow(i)
-      if onLeave then onLeave(s) end
-    end
-    copy.onClick = function(s)
-      if onClick then onClick(s) end
-      local w = ns.MainWindow
-      if toon and w then
-        w:getView("detail"):Select(toon)
-        w:view("detail")
-      end
-    end
-    cells[n] = copy
-  end
-  return cells
+  return ns.DecorateRowCells(cells, {
+    row  = function() return self.charTable.rows[i] end,
+    rest = function() self:restCharRow(i) end,
+    toon = function() return toon end,
+  })
 end
 
 -- Called automatically by Region:Show() just before the frame becomes visible.
