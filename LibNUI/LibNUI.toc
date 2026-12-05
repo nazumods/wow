@@ -55,6 +55,7 @@ Cell.lua
 TableCol.lua
 TableRow.lua
 TableFrame.lua
+TableColumns.lua
 TitleFrame.lua
 TabFrame.lua
 SegmentedToggle.lua
