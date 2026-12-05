@@ -71,7 +71,7 @@ change re-tints what's on screen (pattern from `ShadowsOfUI-Ilvl/surfaces.lua`).
   buttons, `GetMerchantItemLink`, `SetItemButton*VertexColor` / `SetItemButtonDesaturated`.
 - **Auction House** — `EventUtil.ContinueOnAddOnLoaded("Blizzard_AuctionHouseUI")` → hook
   `AuctionHouseFrame.BrowseResultsFrame.ItemList.ScrollBox` `Update`; per row `rowData.itemKey`
-  (dummy `82800` → battlepet link from `battlePetSpeciesID`), tint `SelectedHighlight` + `cells[2]`.
+  (dummy `82800` → battlepet link from `battlePetSpeciesID`), glow = our own overlay texture `button._suiTint` (ADD, alpha 0.2; Blizzard's `SelectedHighlight` is never touched, #1067) + tint `cells[2]`.
 - **Guild bank** — **not supported.** 12.0 reworked the guild bank: `GuildBankFrame.Columns[*]
   .Buttons[*]` are now a hidden, data-only structure (an occupied button's `.icon` reports
   `IsShown() == true` but `IsVisible() == false`, and isn't among the button's own regions), so
