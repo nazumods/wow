@@ -62,8 +62,8 @@ end
 
 function ns:onLoad()
   local settings = SettingsFrame:new{ headingText = ns._TITLE }
-  settings:AddTextControl("Alias", ns.db.settings, "alias").SettingChanged = nil
-  settings:AddToggleControl("Suppress if character name starts with alias", ns.db.settings, "startsWith").SettingChanged = nil
+  settings:AddTextControl("Alias", ns.db.settings, "alias")
+  settings:AddToggleControl("Suppress if character name starts with alias", ns.db.settings, "startsWith")
   -- Nest under the shared "Warbandeer" group (Warbandeer's own settings carry it;
   -- if Warbandeer isn't loaded, an empty parent is created on demand). Record it as
   -- ns.settingsCategory too, so a future changelog reuses this panel instead of adding
