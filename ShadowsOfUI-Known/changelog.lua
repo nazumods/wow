@@ -6,6 +6,11 @@ local ns = select(2, ...)
 -- conventional-commit grouping used for the GitHub/CurseForge release notes.
 ---@type { version: string, notes: string }[]
 ns.changelog = {
+  { version = "12.1.7-r2", notes = [==[
+### Refactoring
+- share profession helpers via WarbandeerApi (#1187)
+
+]==] },
   { version = "12.1.7-r1", notes = [==[
 ### Maintenance
 - bump Interface to 120107 (12.1.7) (#1170)
