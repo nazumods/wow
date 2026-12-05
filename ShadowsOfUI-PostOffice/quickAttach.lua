@@ -43,7 +43,12 @@ local function attachCategory(subclass)
         local _, _, _, _, _, classID, subID = C_Item.GetItemInfoInstant(info.itemID)
         if classID == TRADEGOODS and (subclass == ALL or subID == subclass) then
           -- Skip only true soulbound (OnAcquire); warbound trade goods still mail to alts.
-          if select(14, C_Item.GetItemInfo(info.itemID)) ~= Enum.ItemBind.OnAcquire then
+          -- GetItemInfo can be cold on first use (bindType nil); then fall back to the
+          -- container's isBound so a bound stack is never left on the cursor.
+          local bindType = select(14, C_Item.GetItemInfo(info.itemID))
+          local soulbound
+          if bindType == nil then soulbound = info.isBound else soulbound = bindType == Enum.ItemBind.OnAcquire end
+          if not soulbound then
             C_Container.PickupContainerItem(bag, slot)
             ClickSendMailItemButton(send)
           end
