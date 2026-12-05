@@ -21,20 +21,6 @@ local RECIPE_SUBCLASS_TO_SKILL = {
   [11] = 773, -- Inscription
 }
 
-local PROF_SLOTS = { "primary", "secondary", "fishing", "cooking" }
-
--- A character's profession slot matching skillLineID (carries skillLevel), or nil.
----@param toon Character
----@param skillLineID integer
-local function findProf(toon, skillLineID)
-  local profs = toon.basic and toon.basic.professions
-  if not profs then return nil end
-  for _, slot in ipairs(PROF_SLOTS) do
-    local p = profs[slot]
-    if p and p.skillID == skillLineID then return p end
-  end
-end
-
 -- Strip the "Recipe:/Pattern:/Plans:/Schematic:/Formula:/Technique:/Design:" prefix from
 -- a recipe item's name, yielding the crafted recipe name as captured in learned data.
 -- The separator is ASCII ":" or, in the CJK locales, the full-width "：" (U+FF1A, three bytes) —
@@ -65,14 +51,6 @@ local function knowsRecipe(toon, skillLineID, name)
     end
   end
   return false
-end
-
--- Profession intent rank from Warbandeer's WarbandeerDB (optional dependency): main = 1,
--- secondary = 2, everything else (gatherer / unset / no Warbandeer installed) = 3.
-local INTENT_RANK = { main = 1, secondary = 2 }
-local function intentRank(charName, skillLineID)
-  local forChar = WarbandeerDB and WarbandeerDB.profIntent and WarbandeerDB.profIntent[charName]
-  return INTENT_RANK[forChar and forChar[skillLineID]] or 3
 end
 
 -- The skillLineID under which `toon` has learned recipe `recipeID`, or nil. recipeIDs are
@@ -151,7 +129,7 @@ function ns.BuildKnownBy(recipeID)
       insert(list, {
         name     = toon.name,
         classKey = toon.classKey,
-        rank     = intentRank(toon.name, skillLineID),
+        rank     = api:GetProfIntentRank(toon.name, skillLineID),
         level    = toon.basic and toon.basic.level or 0,
       })
     end
@@ -207,13 +185,13 @@ function ns.BuildLearnable(itemID, reqSkill, itemName)
   local recipe = craftedName(itemName)
   local list, knownList = {}, {}
   for _, toon in ipairs(api:GetAllCharacters()) do
-    local p = findProf(toon, skillLineID)
+    local p = api:FindProfession(toon, skillLineID)
     if p then
       if recipe and knowsRecipe(toon, skillLineID, recipe) then
         insert(knownList, {
           name     = toon.name,
           classKey = toon.classKey,
-          rank     = intentRank(toon.name, skillLineID),
+          rank     = api:GetProfIntentRank(toon.name, skillLineID),
           level    = toon.basic and toon.basic.level or 0,
         })
       else
@@ -222,7 +200,7 @@ function ns.BuildLearnable(itemID, reqSkill, itemName)
           name     = toon.name,
           classKey = toon.classKey,
           meets    = reqSkill == 0 or skill >= reqSkill,
-          rank     = intentRank(toon.name, skillLineID),
+          rank     = api:GetProfIntentRank(toon.name, skillLineID),
           level    = toon.basic and toon.basic.level or 0,
           skill    = skill,
         })

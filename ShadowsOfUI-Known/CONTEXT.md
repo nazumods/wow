@@ -36,7 +36,7 @@ walks `WarbandeerApi:GetAllCharacters()` and, for each toon that:
   `professions.details[skillLineID].recipes[*].learned[].name`),
 
 emits a `KnownEntry { name, classKey, meets, rank, level, skill }`. `meets = reqSkill == 0 or
-skill >= reqSkill`. `rank` is the intent rank from `WarbandeerDB.profIntent[name][skillLineID]`
+skill >= reqSkill`. `rank` is `WarbandeerApi:GetProfIntentRank` (from `WarbandeerDB.profIntent[name][skillLineID]`)
 (main = 1, secondary = 2, else 3). Sorted by `rank ↑`, `level ↓`, `skill ↓`, `name ↑`.
 
 Second return value `knownList` = the `CrafterEntry[]` of characters that already know the
@@ -119,7 +119,7 @@ them apart.
   numeric threshold (most modern ones) yield 0, so nobody is shown red.
 - **Cooking (185) is included** via the subclass map even though it isn't in
   `WarbandeerApi.professionInfo`; gathering/book/first-aid/fishing recipe subclasses are not.
-- **Warbandeer is optional.** `intentRank` reads the global `WarbandeerDB` directly and
+- **Warbandeer is optional.** `WarbandeerApi:GetProfIntentRank` (Warbandeer_Characters/profhelpers.lua) reads the global `WarbandeerDB` directly and
   degrades to rank 3 for everyone when absent — ordering then falls back to level/skill.
 - **Guild crafters are a live native query, not captured data.** `ns.GuildCrafters` needs
   `IsInGuild()` and returns `nil` state otherwise (the line is skipped). It's async, so the

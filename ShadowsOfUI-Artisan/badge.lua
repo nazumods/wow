@@ -69,7 +69,7 @@ function ns.UpdateBadge()
   local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
   if not page then return end
   local skillLineID = ns.currentSkill
-  local currencyId = skillLineID and ns.ARTISAN_CURRENCIES[skillLineID]
+  local currencyId = skillLineID and ns.api:GetArtisanCurrencyID(skillLineID)
   ns.craftBadge = ns.craftBadge
     or makeBadge(page, 10, { iconSize = 24, font = "GameFontNormal", textX = 6, textY = 2 })
   local badge = ns.craftBadge
@@ -110,7 +110,7 @@ function ns.UpdateOrderBadge()
   local page = ProfessionsFrame and ProfessionsFrame.OrdersPage
   if not page then return end
   local skillLineID = ns.currentSkill
-  local currencyId = skillLineID and ns.ARTISAN_CURRENCIES[skillLineID]
+  local currencyId = skillLineID and ns.api:GetArtisanCurrencyID(skillLineID)
   ns.orderBadge = ns.orderBadge
     or makeBadge(page, 10, { iconSize = 24, font = "GameFontNormal", textX = 6, textY = 2 })
   local badge = ns.orderBadge
@@ -169,7 +169,7 @@ function ns.UpdateBookBadges()
     local content = ProfessionsBookFrame and ProfessionsBookFrame.ProfessionsContentFrame
     local frame = content and content[name] or _G[name]
     local skillLineID = frame and frame.skillLine
-    local currencyId = skillLineID and ns.ARTISAN_CURRENCIES[skillLineID]
+    local currencyId = skillLineID and ns.api:GetArtisanCurrencyID(skillLineID)
     if frame then
       -- Blizzard's FormatProfession stamps frame.skillLine only in the has-profession
       -- branch and never nils it when a slot empties (unlearned profession) — but it DOES

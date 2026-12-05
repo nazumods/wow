@@ -7,47 +7,11 @@ ns:RegisterChangelog("Shadows of UI")
 local insert, sort = table.insert, table.sort
 local GetCurrencyInfo = C_CurrencyInfo.GetCurrencyInfo
 
--- Current-expansion artisan crafting currency, keyed by PARENT skill line ID. In Midnight
--- this is the per-profession "Artisan's ... Moxie" family — every profession has one,
--- gathering professions included. Mirrors Warbandeer_Characters/data/artisancurrency.lua
--- (kept here too for the live logged-in read, as ShadowsOfUI-Known duplicates its skill
--- map); keep the two tables in sync, and update both each expansion.
-ns.ARTISAN_CURRENCIES = {
-  [171] = 3256, -- Alchemy        — Artisan Alchemist's Moxie
-  [164] = 3257, -- Blacksmithing  — Artisan Blacksmith's Moxie
-  [333] = 3258, -- Enchanting     — Artisan Enchanter's Moxie
-  [202] = 3259, -- Engineering    — Artisan Engineer's Moxie
-  [182] = 3260, -- Herbalism      — Artisan Herbalist's Moxie
-  [773] = 3261, -- Inscription    — Artisan Scribe's Moxie
-  [755] = 3262, -- Jewelcrafting  — Artisan Jewelcrafter's Moxie
-  [165] = 3263, -- Leatherworking — Artisan Leatherworker's Moxie
-  [186] = 3264, -- Mining         — Artisan Miner's Moxie
-  [393] = 3265, -- Skinning       — Artisan Skinner's Moxie
-  [197] = 3266, -- Tailoring      — Artisan Tailor's Moxie
-}
-
-local PROF_SLOTS = { "primary", "secondary", "fishing", "cooking" }
-
 -- Whether a character has the profession with this parent skill line ID.
 ---@param toon Character
 ---@param skillLineID integer
 local function hasProf(toon, skillLineID)
-  local profs = toon.basic and toon.basic.professions
-  if not profs then return false end
-  for _, slot in ipairs(PROF_SLOTS) do
-    local p = profs[slot]
-    if p and p.skillID == skillLineID then return true end
-  end
-  return false
-end
-
--- Profession intent rank from Warbandeer's WarbandeerDB (optional dependency): main = 1,
--- secondary = 2, everything else (gatherer / unset / no Warbandeer installed) = 3. Same
--- helper shape as ShadowsOfUI-Known so the two addons order alts consistently.
-local INTENT_RANK = { main = 1, secondary = 2 }
-local function intentRank(charName, skillLineID)
-  local forChar = WarbandeerDB and WarbandeerDB.profIntent and WarbandeerDB.profIntent[charName]
-  return INTENT_RANK[forChar and forChar[skillLineID]] or 3
+  return ns.api:FindProfession(toon, skillLineID) ~= nil
 end
 
 ---@class ArtisanEntry
@@ -65,10 +29,10 @@ end
 ---@param skillLineID integer
 ---@return ArtisanEntry[]?
 function ns.BuildBreakdown(skillLineID)
-  local currencyId = ns.ARTISAN_CURRENCIES[skillLineID]
-  if not currencyId then return nil end
   local api = ns.api
   if not api or not api.GetAllCharacters then return nil end
+  local currencyId = api:GetArtisanCurrencyID(skillLineID)
+  if not currencyId then return nil end
 
   local current = api:GetCurrentCharacter()
   local liveInfo = GetCurrencyInfo(currencyId)
@@ -90,7 +54,7 @@ function ns.BuildBreakdown(skillLineID)
         name      = toon.name,
         classKey  = toon.classKey,
         quantity  = qty,
-        rank      = intentRank(toon.name, skillLineID),
+        rank      = api:GetProfIntentRank(toon.name, skillLineID),
         isCurrent = isCurrent,
       })
     end
@@ -114,10 +78,10 @@ SlashCmdList["SUI_ARTISAN"] = function(msg)
   if not toon then ns.Print("No character named", who) return end
 
   local any = false
-  for skillLineID in pairs(ns.ARTISAN_CURRENCIES) do
+  for skillLineID, currencyId in pairs(api:GetArtisanCurrencies()) do
     if hasProf(toon, skillLineID) then
       any = true
-      local info = GetCurrencyInfo(ns.ARTISAN_CURRENCIES[skillLineID])
+      local info = GetCurrencyInfo(currencyId)
       ns.Print(("[%d] %s, account-wide:"):format(skillLineID, info and info.name or "?"))
       for _, e in ipairs(ns.BuildBreakdown(skillLineID) or {}) do
         ns.Print(("  %s%s: %d"):format(e.name, e.isCurrent and " (live)" or "", e.quantity))

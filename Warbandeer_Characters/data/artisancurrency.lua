@@ -18,26 +18,10 @@ local GetServerTime = GetServerTime
 ---@class ArtisanCurrencyBroker: Broker
 ---@field data table<integer, ArtisanCurrencyEntry>?
 
--- The current-expansion artisan crafting currency, keyed by PARENT skill line ID. In
--- Midnight this is the per-profession "Artisan's ... Moxie" family, and unlike the older
--- Mettle/Acuity model EVERY profession has one — including the gathering professions
--- (Herbalism/Mining/Skinning). Update this whole table each expansion.
-local ARTISAN_CURRENCIES = {
-  [171] = 3256, -- Alchemy        — Artisan Alchemist's Moxie
-  [164] = 3257, -- Blacksmithing  — Artisan Blacksmith's Moxie
-  [333] = 3258, -- Enchanting     — Artisan Enchanter's Moxie
-  [202] = 3259, -- Engineering    — Artisan Engineer's Moxie
-  [182] = 3260, -- Herbalism      — Artisan Herbalist's Moxie
-  [773] = 3261, -- Inscription    — Artisan Scribe's Moxie
-  [755] = 3262, -- Jewelcrafting  — Artisan Jewelcrafter's Moxie
-  [165] = 3263, -- Leatherworking — Artisan Leatherworker's Moxie
-  [186] = 3264, -- Mining         — Artisan Miner's Moxie
-  [393] = 3265, -- Skinning       — Artisan Skinner's Moxie
-  [197] = 3266, -- Tailoring      — Artisan Tailor's Moxie
-}
+-- skill line -> currency table: ns.ARTISAN_CURRENCIES (profhelpers.lua).
 
 local function tryCapture(skillLineID, profName, result)
-  local currencyId = ARTISAN_CURRENCIES[skillLineID]
+  local currencyId = ns.ARTISAN_CURRENCIES[skillLineID]
   if not currencyId then return end
   local curr = C_CurrencyInfo.GetCurrencyInfo(currencyId)
   -- GetCurrencyInfo returns nil for a currency the character hasn't discovered yet.

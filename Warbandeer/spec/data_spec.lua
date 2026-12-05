@@ -5,7 +5,9 @@
 _G.date, _G.time = os.date, os.time -- luacheck: globals os
 
 local function load(intents)
-  local ns = { db = { profIntent = intents or {} } }
+  local ns = { db = { profIntent = intents or {} }, api = {} }
+  -- ns.data.FindProf delegates to WarbandeerApi:FindProfession (Warbandeer_Characters)
+  assert(loadfile("Warbandeer_Characters/profhelpers.lua"))("Warbandeer_Characters", ns)
   assert(loadfile("Warbandeer/data.lua"))("Warbandeer", ns)
   return ns
 end

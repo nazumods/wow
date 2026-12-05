@@ -14,19 +14,19 @@ Blizzard's Concentration readout), the crafting-window **Crafting Orders tab**
 
 | File | Purpose |
 |---|---|
-| `core.lua` | Bootstrap + data. `ns.ARTISAN_CURRENCIES` (parent skillLineID → currencyId, current expansion) and `ns.BuildBreakdown(skillLineID)` → sorted `ArtisanEntry[]`. Manual `/sartisan` dev command. |
+| `core.lua` | Bootstrap + data. `WarbandeerApi:GetArtisanCurrencyID(skillLineID)` / `GetArtisanCurrencies()` (table in `Warbandeer_Characters/profhelpers.lua`) and `ns.BuildBreakdown(skillLineID)` → sorted `ArtisanEntry[]`. Manual `/sartisan` dev command. |
 | `changelog.lua` | `ns.changelog` — newest-first `{version, notes}` release history for the in-game **Changelog** viewer (LibNAddOn). **Generated** — `release.sh` prepends each release; not hand-edited |
 | `badge.lua` | Shared `makeBadge`/`applyBadge`/`onEnter` + three surfaces: `ns.UpdateBadge` (crafting window, one badge by the concentration readout), `ns.UpdateOrderBadge` (Crafting Orders tab, one badge in the top-left header) and `ns.UpdateBookBadges` (spellbook page, one badge per profession under its spell label). All refresh on profession switch + currency change while shown. |
 
-## `ns.ARTISAN_CURRENCIES`
+## `WarbandeerApi:GetArtisanCurrencies()`
 
 `{ [parentSkillLineID] = currencyId }` for the **current expansion only**. In Midnight the
 currency is the **per-profession** "Artisan's … Moxie" family (3256–3266) — unlike the older
 single-shared Mettle/Acuity model, **every** profession has its own, **including the gathering
 professions** (Herbalism 182, Mining 186, Skinning 393). Only the secondary slots
-(Cooking/Fishing/Archaeology) have none. **Duplicated** in
-`Warbandeer_Characters/data/artisancurrency.lua` (the broker that caches it for alts); keep the
-two tables in sync, and **replace both each expansion**. (IDs cross-checked against the
+(Cooking/Fishing/Archaeology) have none. **One table**, in
+`Warbandeer_Characters/profhelpers.lua` (`ns.ARTISAN_CURRENCIES`), shared with the broker that
+caches it for alts (`data/artisancurrency.lua`); **replace it each expansion** (#1085). (IDs cross-checked against the
 SavedInstances addon's currency module.)
 
 ## `ns.BuildBreakdown(skillLineID)`
@@ -36,7 +36,7 @@ Returns `nil` when the skill line has no mapped currency. Otherwise walks
 `skillID == skillLineID`, and emits an `ArtisanEntry { name, classKey, quantity, rank,
 isCurrent }`. The logged-in character (`isCurrent`) uses the **live** `GetCurrencyInfo(currencyId)
 .quantity`; alts read the cached `toon.artisanCurrency.data[skillLineID].quantity` (nil → 0).
-`rank` is the intent rank from `WarbandeerDB.profIntent[name][skillLineID]` (main 1, secondary 2,
+`rank` is `WarbandeerApi:GetProfIntentRank` (from `WarbandeerDB.profIntent[name][skillLineID]`) (main 1, secondary 2,
 else 3). Sorted by `rank ↑`, `quantity ↓`, `name ↑`.
 
 ## Rendering (`badge.lua`)

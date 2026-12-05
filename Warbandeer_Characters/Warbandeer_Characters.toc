@@ -24,6 +24,8 @@ database.lua
 
 main.lua
 
+profhelpers.lua
+
 data/basic.lua
 data/currency.lua
 data/warband.lua

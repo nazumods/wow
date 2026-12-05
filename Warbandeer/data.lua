@@ -226,20 +226,12 @@ function ns.data.EstimateConcentration(entry)
   return math.min(entry.maxQuantity, entry.quantity + gained), entry.maxQuantity, gained > 0
 end
 
-local PROF_SLOTS = { "primary", "secondary", "fishing", "cooking" }
-
--- Returns a character's profession object for a parent skill line ID, or nil.
+-- Returns a character's profession object for a parent skill line ID, or nil (WarbandeerApi:FindProfession).
 ---@param toon Character
 ---@param skillLineID number
 ---@return table?
 function ns.data.FindProf(toon, skillLineID)
-  local profs = toon.basic and toon.basic.professions
-  if not profs then return nil end
-  for _, slot in ipairs(PROF_SLOTS) do
-    local p = profs[slot]
-    if p and p.skillID == skillLineID then return p end
-  end
-  return nil
+  return ns.api:FindProfession(toon, skillLineID)
 end
 
 -- User-assigned intent for a character's profession: "main" | "secondary" | "gatherer" | nil.

@@ -22,6 +22,8 @@ function M.load(opts)
       GetAllCharacters = function() return opts.toons or {} end,
       GetCurrentCharacter = function() return opts.current end,
     }
+    -- FindProfession / GetProfIntentRank / GetArtisanCurrencyID live in WarbandeerApi (Warbandeer_Characters)
+    assert(loadfile("Warbandeer_Characters/profhelpers.lua"))("Warbandeer_Characters", ns)
   end
   _G.LibNAddOn = function() return ns end
   assert(loadfile("ShadowsOfUI-Artisan/core.lua"))("ShadowsOfUI-Artisan", ns)
