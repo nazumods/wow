@@ -65,6 +65,9 @@ local function makeVirtual()
 
   local grid, scroll
   local rebinds = 0
+  -- Each mode is built once and then re-shown: a rebuild per click would strand ~6,000 cell
+  -- frames (WoW never frees frames) every time (#1117).
+  local built = {}
 
   -- Re-stamp the "every fifth row" marker onto whichever cells are resident now, reading each Name
   -- cell's own data to decide — exactly how a real consumer (Collected's marks) re-derives overlays
@@ -107,6 +110,14 @@ local function makeVirtual()
   local function build(virtual)
     if grid then grid:Hide() end
     if scroll then scroll:Hide() end
+    local prior = built[virtual]
+    if prior then
+      grid, scroll = prior.grid, prior.scroll
+      grid:Show()
+      scroll:Show()
+      readout:Text(prior.text)
+      return
+    end
     rebinds = 0
 
     local t0 = GetTimePreciseSec()
@@ -141,8 +152,10 @@ local function makeVirtual()
     for _, r in ipairs(grid.cells) do
       for _ in pairs(r) do cells = cells + 1 end
     end
-    readout:Text(("%s: %.0f ms, %d cell frames for %d rows x %d cols")
-      :format(virtual and "virtual" or "static", ms, cells, ROWS, COLS))
+    local text = ("%s: %.0f ms, %d cell frames for %d rows x %d cols")
+      :format(virtual and "virtual" or "static", ms, cells, ROWS, COLS)
+    built[virtual] = { grid = grid, scroll = scroll, text = text }
+    readout:Text(text)
   end
 
   Button:new{
