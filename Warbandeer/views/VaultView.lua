@@ -30,6 +30,7 @@ local function buildColInfo(cols)
   return map(cols, function(c, i)
     local info = {}
     for k, v in pairs(c.colInfo) do info[k] = v end
+    info.key = c  -- frame identity for TableFrame:SetColumns (everything index-dependent below is cell padding, re-applied per slot)
     if info.name and info.name ~= "" then info.name = info.name:upper() end
     if i > 1 then info.padLeft = (info.padLeft or 0) + COL_GUTTER end
     if i == 1 then info.hPadL = 8 end
@@ -117,6 +118,14 @@ end, {
 VaultView.name = "vault"
 VaultView._title = "Great Vault"
 ns.views.VaultView = VaultView
+
+-- Swap all three roster tables to the current VisibleVaultColumns in place, so a column show/hide
+-- setting costs no new frames. Cell content refreshes when each table is next shown (the active one
+-- on the layout() the caller runs next). No font re-heal: the cold-session glitch never recurs.
+function VaultView:SetColumns()
+  local cols = ns.VisibleVaultColumns()
+  for _, f in ipairs(FACTIONS) do self[f]:SetVisibleColumns(cols, buildColInfo(cols)) end
+end
 
 ---@return VaultRoster
 function VaultView:_activeTable()

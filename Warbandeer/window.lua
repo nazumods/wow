@@ -294,37 +294,27 @@ function ns:view(name)
   self.MainWindow:view(name)
 end
 
--- Rebuild the Summary view so a column show/hide setting takes effect. The view is
--- forgotten so getView reconstructs it fresh against the new VisibleSummaryColumns
--- set. If Summary is the current view (`_view`, even while the window is hidden) it's
--- rebuilt immediately and re-pointed so a later Open shows fresh content; otherwise
--- the next navigation to it picks it up lazily. No-op until the window + view exist.
----@class Warbandeer
----@field RefreshSummaryColumns fun()
-function ns.RefreshSummaryColumns()
+-- Apply a column show/hide setting to a view in place: the view swaps its tables to the new
+-- column set (TableFrame:SetColumns — frames are reused, nothing is rebuilt or abandoned), and when
+-- it is the current view (`_view`, even while the window is hidden) it is re-laid-out and the
+-- window refitted so the change shows at once; otherwise the next navigation to it picks it up.
+-- No-op until the window + view exist.
+---@param name string  view name ("summary" | "vault")
+local function refreshColumns(name)
   local w = ns.MainWindow
-  local view = w and w.views and w.views.summary
+  local view = w and w.views and w.views[name]
   if not view then return end
-  local wasCurrent = w._view == view
-  view:Hide()
-  if view._filter then view._filter:Hide() end
-  w.views.summary = nil
-  if wasCurrent then w:view("summary") end
+  view:SetColumns()
+  if w._view == view then
+    view:layout()
+    w:Fit()
+  end
 end
 
--- Rebuild the Great Vault view so a column show/hide setting takes effect — the Vault twin of
--- RefreshSummaryColumns. The view is forgotten so getView reconstructs it fresh against the new
--- VisibleVaultColumns set: rebuilt immediately (and re-pointed) if it's the current view, else
--- picked up lazily on the next navigation to it. No-op until the window + view exist.
+---@class Warbandeer
+---@field RefreshSummaryColumns fun()
+function ns.RefreshSummaryColumns() refreshColumns("summary") end
+
 ---@class Warbandeer
 ---@field RefreshVaultColumns fun()
-function ns.RefreshVaultColumns()
-  local w = ns.MainWindow
-  local view = w and w.views and w.views.vault
-  if not view then return end
-  local wasCurrent = w._view == view
-  view:Hide()
-  if view._filter then view._filter:Hide() end
-  w.views.vault = nil
-  if wasCurrent then w:view("vault") end
-end
+function ns.RefreshVaultColumns() refreshColumns("vault") end

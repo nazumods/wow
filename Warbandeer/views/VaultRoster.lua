@@ -35,6 +35,15 @@ end, {
 })
 ns.VaultRoster = VaultRoster
 
+-- Swap this table to a new visible column set in place (TableFrame:SetColumns), reusing the frames
+-- of every column shown before. Cell content is re-fed by the next OnBeforeShow (showing the table).
+---@param cols SummaryColumn[]  the visible column set (ns.VisibleVaultColumns)
+---@param colInfo table[]  a fresh colInfo list for `cols`, each entry keyed by its column
+function VaultRoster:SetVisibleColumns(cols, colInfo)
+  self.columns = cols
+  self:SetColumns(colInfo)
+end
+
 -- Hairline separator along a row's top edge. Parented to the row frame, so it is created once per
 -- row *frame* and rides the pool: rows that update() grows into on a later pass need their own
 -- (the constructor only ever sees the rows the first roster had). Hidden rows hide it with them.
