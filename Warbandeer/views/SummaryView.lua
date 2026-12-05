@@ -231,46 +231,18 @@ function ClassSummary:GetRowData(toon)
   return cells
 end
 
--- Make every cell in row `i` drive the row's hover highlight, chaining onto any
--- existing cell onEnter/onLeave (so the per-column tooltips keep working). On
--- click, a cell that carries its own onClick (e.g. iLvl/Upgrades/Catch-up → Gear)
--- keeps it; cells with none open the row's character in
--- the Detail view as a fallback (mirrors Overview's TopAlts). Each cell is
--- a shallow COPY of the source data — several getData functions return shared
--- table objects (e.g. ns.factionIcon[...] for the faction icon), so mutating
--- them in place would chain wrappers across every row that shares the object (and
--- corrupt the shared table globally). Plain string cells become {text=...}. The
--- closures resolve the row + character live (self.rows[i] / self._toons[i]) so
--- they stay correct across re-sorts. Footer cells are left untouched.
+-- Make every cell in row `i` drive the row's hover highlight and click-through to Detail
+-- (see ns.DecorateRowCells). The hooks resolve the row + character live (self.rows[i] /
+-- self._toons[i]) so they stay correct across re-sorts. Footer cells are left untouched.
 ---@param cells table  the row's per-column cell data array
 ---@param i integer    row index
 ---@return table cells
 function ClassSummary:decorateRow(cells, i)
-  for n, cell in ipairs(cells) do
-    local src = type(cell) == "table" and cell or {text = cell}
-    local copy = {}
-    for k, v in pairs(src) do copy[k] = v end
-    local onEnter, onLeave, onClick = src.onEnter, src.onLeave, src.onClick
-    copy.onEnter = function(s)
-      local row = self.rows[i]
-      if row then row:backdropColor(theme.colors.hover) end
-      if onEnter then onEnter(s) end
-    end
-    copy.onLeave = function(s)
-      self:restRow(i)
-      if onLeave then onLeave(s) end
-    end
-    copy.onClick = function(s)
-      if onClick then onClick(s); return end
-      local toon, w = self._toons[i], ns.MainWindow
-      if toon and w then
-        w:getView("detail"):Select(toon)
-        w:view("detail")
-      end
-    end
-    cells[n] = copy
-  end
-  return cells
+  return ns.DecorateRowCells(cells, {
+    row  = function() return self.rows[i] end,
+    rest = function() self:restRow(i) end,
+    toon = function() return self._toons[i] end,
+  })
 end
 
 -- per-column footer cell data, keyed by column index (columns without a

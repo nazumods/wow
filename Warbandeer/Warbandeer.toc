@@ -78,6 +78,7 @@ views\summaryCol\titles.lua
 views\summaryCol\gold.lua
 views\summaryColumnsSettings.lua
 
+views\RowDecorator.lua
 views\SummaryView.lua
 views\GearView.lua
 

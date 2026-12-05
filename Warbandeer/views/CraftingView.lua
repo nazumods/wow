@@ -245,35 +245,18 @@ function CraftingView:recipeCell(id, mainCrafter)
   }
 end
 
--- Make every cell drive the row's hover highlight and open the row's main
--- crafter in the Detail view on click, chaining onto any existing cell
--- onEnter/onLeave/onClick (so the per-column tooltips keep working). Cells are
--- decorated in place — buildRow builds a fresh cell table per call, so there are
--- no shared-table aliasing concerns (unlike SummaryView). The row resolves live
--- via self.tbl.rows[rowIdx] so it stays correct across rebuilds.
+-- Row hover highlight + click-through to the row's main crafter in Detail (see
+-- ns.DecorateRowCells). The row resolves live via self.tbl.rows[rowIdx] so it stays correct
+-- across rebuilds.
 function CraftingView:decorateRow(cells, rowIdx, crafter)
-  for _, cell in ipairs(cells) do
-    local onEnter, onLeave, onClick = cell.onEnter, cell.onLeave, cell.onClick
-    cell.onEnter = function(s)
-      local row = self.tbl.rows[rowIdx]
-      if row then row:backdropColor(theme.colors.hover) end
-      if onEnter then onEnter(s) end
-    end
-    cell.onLeave = function(s)
+  return ns.DecorateRowCells(cells, {
+    row  = function() return self.tbl.rows[rowIdx] end,
+    rest = function()
       local row = self.tbl.rows[rowIdx]
       if row then row:backdropColor(0, 0, 0, 0) end
-      if onLeave then onLeave(s) end
-    end
-    cell.onClick = function(s)
-      if onClick then onClick(s) end
-      local w = ns.MainWindow
-      if crafter and w then
-        w:getView("detail"):Select(crafter)
-        w:view("detail")
-      end
-    end
-  end
-  return cells
+    end,
+    toon = function() return crafter end,
+  })
 end
 
 function CraftingView:buildRow(id, toons, rowIdx)
