@@ -2,8 +2,8 @@
   "source": "wago.tools",
   "generator": "Tooling/update-static-data.ps1",
   "product": "wow",
-  "build": "12.1.5.70961",
-  "buildDate": "2026-11-17",
+  "build": "12.1.7.71319",
+  "buildDate": "2026-12-05",
   "currencies": {
     "42": {
       "name": "Badge of Justice",
@@ -8213,6 +8213,18 @@
       "maxQty": 0,
       "quality": 1
     },
+    "3275": {
+      "name": "Reuse 12",
+      "icon": "inv_ingot_07",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3276": {
+      "name": "Reuse 14",
+      "icon": "inv_misc_leatherscrap_04",
+      "maxQty": 200000,
+      "quality": 2
+    },
     "3278": {
       "name": "Ethereal Strands",
       "icon": "inv_12_tailoring_spellthread_violet_spellthread",
@@ -8387,6 +8399,132 @@
       "maxQty": 0,
       "quality": 2
     },
+    "3320": {
+      "name": "Outfitter Supplies",
+      "icon": "inv_leatherworking_modifiedcraftingreagent_orange",
+      "maxQty": 0,
+      "quality": 2
+    },
+    "3321": {
+      "name": "Reuse 04",
+      "icon": "inv_sword_38",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3322": {
+      "name": "Reuse 03",
+      "icon": "inv_sword_39",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3323": {
+      "name": "Reuse 02",
+      "icon": "inv_sword_37",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3324": {
+      "name": "Reuse 01",
+      "icon": "inv_sword_01",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3325": {
+      "name": "Ducats",
+      "icon": "inv_misc_coin_17",
+      "maxQty": 0,
+      "quality": 1
+    },
+    "3326": {
+      "name": "Experience",
+      "icon": "xp_icon",
+      "maxQty": 0,
+      "quality": 1
+    },
+    "3327": {
+      "name": "Tales of Valor",
+      "icon": "inv_misc_paperbundle04c",
+      "maxQty": 0,
+      "quality": 3
+    },
+    "3328": {
+      "name": "Reuse 18",
+      "icon": "inv_cosmicvoid_orb",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3329": {
+      "name": "Reuse 17",
+      "icon": "spell_necro_chillofdeath",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3330": {
+      "name": "Reuse 16",
+      "icon": "ability_rogue_combatexpertise",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3331": {
+      "name": "Reuse 15",
+      "icon": "inv_ability_holyfire_orb",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3332": {
+      "name": "Alkahest",
+      "icon": "inv_alchemy_70_potion2",
+      "maxQty": 0,
+      "quality": 2
+    },
+    "3333": {
+      "name": "Reuse 05",
+      "icon": "icon_upgradestone_humanoid_legendary",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3334": {
+      "name": "Reuse 06",
+      "icon": "icon_upgradestone_humanoid_epic",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3335": {
+      "name": "Reuse 07",
+      "icon": "icon_upgradestone_humanoid_rare",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3336": {
+      "name": "Reuse 08",
+      "icon": "icon_upgradestone_humanoid_uncommon",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3337": {
+      "name": "Reuse 09",
+      "icon": "icon_upgradestone_magical_legendary",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3338": {
+      "name": "Reuse 10",
+      "icon": "icon_upgradestone_magical_epic",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3339": {
+      "name": "Reuse 11",
+      "icon": "icon_upgradestone_magical_rare",
+      "maxQty": 200000,
+      "quality": 2
+    },
+    "3340": {
+      "name": "Reuse 13",
+      "icon": "icon_upgradestone_magical_uncommon",
+      "maxQty": 200000,
+      "quality": 2
+    },
     "3341": {
       "name": "Veteran Dawncrest",
       "icon": "inv_120_crest_veteran",
@@ -8476,6 +8614,18 @@
       "icon": null,
       "maxQty": 9,
       "quality": 0
+    },
+    "3361": {
+      "name": "Bound Silver",
+      "icon": "inv_misc_azsharacoin2",
+      "maxQty": 0,
+      "quality": 2
+    },
+    "3362": {
+      "name": "Lost Relic",
+      "icon": "inv_relics_6orunestone_ogremissive",
+      "maxQty": 0,
+      "quality": 4
     },
     "3363": {
       "name": "Community Coupons",
@@ -9167,11 +9317,23 @@
       "maxQty": 99,
       "quality": 0
     },
+    "3593": {
+      "name": "Lives",
+      "icon": "spell_paladin_divinecircle",
+      "maxQty": 0,
+      "quality": 4
+    },
     "3606": {
       "name": "Soul",
       "icon": "spell_warlock_demonsoul",
       "maxQty": 0,
       "quality": 3
+    },
+    "3642": {
+      "name": "Winter Veil Gift",
+      "icon": null,
+      "maxQty": 0,
+      "quality": 0
     }
   },
   "currencyFields": {
