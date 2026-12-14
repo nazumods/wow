@@ -310,6 +310,10 @@ function ClassSummary:OnBeforeShow()
     self.data[i] = self:decorateRow(self:GetRowData(t), i)
   end
   self:update()
+  -- Reconcile the pool with the roster this pass built (#1145). update() only ever grows it, so after
+  -- a /wbc delete the surplus row kept showing its stale cells -- the last character twice -- and kept
+  -- the scroll range (and window height) one row too tall until /reload.
+  self:ResizeRows(#toons)
   self:setFooter(self:GetFooterData(toons))
   -- Re-fit opted-in columns (Gold, Titles) to the refreshed cells: a gold total that gained a
   -- digit since the build would otherwise overflow its column until /reload.
