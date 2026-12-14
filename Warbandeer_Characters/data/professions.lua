@@ -63,6 +63,7 @@ ns.CURRENT_RECIPE_EXP = "Midnight"
 ---@class ProfDetail
 ---@field expansions {name:string, skillLevel:integer, maxSkillLevel:integer}[]?
 ---@field specPoints integer?
+---@field specs string[]? -- names of the unlocked specialization tabs for the current-expansion skill line (data/profspecs.lua)
 ---@field recipes table<string, ProfRecipeBucket>? -- keyed by expansion (midnight/tww/df); on Forever the one classic child: "forever"
 
 ---@class ProfGearSlot
@@ -256,6 +257,19 @@ ns.Professions.fields = {
           end
         end
 
+        -- Unlocked specialization tabs (#1146). The tabs hang off the current-expansion CHILD skill line;
+        -- fall back to the opened (parent) line when no such child is listed. nil keeps the previous capture.
+        local specLine = skillLineID
+        if C_TradeSkillUI.GetChildProfessionInfos then
+          for _, child in ipairs(C_TradeSkillUI.GetChildProfessionInfos() or {}) do
+            if child.expansionName == ns.CURRENT_RECIPE_EXP and child.professionID then
+              specLine = child.professionID
+              break
+            end
+          end
+        end
+        profData.specs = ns.CaptureProfSpecs(specLine, C_ProfSpecs)
+
         -- Per-expansion learned recipes (ids + names).  Recipes are only queryable
         -- while the trade-skill window is open.  Every profession (including Fishing
         -- and Cooking) exposes per-expansion child skill lines; we bucket each recipe
@@ -298,6 +312,7 @@ ns.Professions.fields = {
         if prev then
           if not profData.expansions then profData.expansions = prev.expansions end
           if profData.specPoints == nil then profData.specPoints = prev.specPoints end
+          if profData.specs == nil then profData.specs = prev.specs end
           if not profData.recipes then profData.recipes = prev.recipes end
         end
         data[skillLineID] = profData

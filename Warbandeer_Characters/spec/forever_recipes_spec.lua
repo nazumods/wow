@@ -9,6 +9,7 @@ local function load(flavor)
     api = { ResolveRecipeOutput = function() return false end },
     RegisterBroker = function() return { fields = nil } end,
   }
+  assert(loadfile("Warbandeer_Characters/data/profspecs.lua"))("Warbandeer_Characters", ns)
   assert(loadfile("Warbandeer_Characters/data/professions.lua"))("Warbandeer_Characters", ns)
   return ns
 end
