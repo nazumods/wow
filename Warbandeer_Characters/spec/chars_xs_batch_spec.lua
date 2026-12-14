@@ -35,6 +35,7 @@ describe("professions TRADE_SKILL_SHOW capture", function()
     local broker = {}
     local ns = { api = {}, flavor = {} }
     ns.RegisterBroker = function() return broker end
+    assert(loadfile("Warbandeer_Characters/data/profspecs.lua"))("Warbandeer_Characters", ns)
     assert(loadfile("Warbandeer_Characters/data/professions.lua"))("Warbandeer_Characters", ns)
     field = broker.fields.details
     field.set = function(_, v) stored = v end

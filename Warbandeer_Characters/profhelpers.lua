@@ -64,3 +64,15 @@ function API:GetArtisanCurrencyID(skillLineID) return ns.ARTISAN_CURRENCIES[skil
 ---The whole skill line ID -> artisan currency ID table (do not mutate).
 ---@return table<integer, integer>
 function API:GetArtisanCurrencies() return ns.ARTISAN_CURRENCIES end
+
+---The names of the specialization tabs a character has unlocked in a profession (e.g. { "Transmutation",
+---"Potion Mastery" } for Alchemy), from the last trade-skill scan; nil until that profession was scanned
+---with a client that has C_ProfSpecs (so never on Forever), an empty list when none is unlocked.
+---@param toon Character
+---@param skillLineID integer  PARENT skill line ID
+---@return string[]?
+function API:GetProfSpecs(toon, skillLineID)
+  local details = toon.professions and toon.professions.details
+  local detail = details and details[skillLineID]
+  return detail and detail.specs
+end

@@ -123,7 +123,12 @@ function DetailView:_showProf(i, prof, anchor, gap)
   local maxSkill = prof.maxSkill or 0
   local skill = prof.skillLevel or 0
   local value = maxSkill > 0 and (skill .. " / " .. maxSkill) or tostring(skill)
-  row.bar:Label(prof.name or ""):Value(value):Fill(maxSkill > 0 and skill / maxSkill or 0)
+  -- Unlocked specialization tabs (#1146), e.g. "Alchemy: Transmutation, Potion Mastery"; absent until
+  -- the profession's window was opened on the character (and always on Forever, which has no C_ProfSpecs).
+  local specs = ns.api:GetProfSpecs(self._char, prof.skillID)
+  local label = prof.name or ""
+  if specs and #specs > 0 then label = label .. ": " .. table.concat(specs, ", ") end
+  row.bar:Label(label):Value(value):Fill(maxSkill > 0 and skill / maxSkill or 0)
 
   local intent = ns.data.GetProfIntent(self._char.name, prof.skillID)
   row.bar:BarColor(D.intentColor(intent))
