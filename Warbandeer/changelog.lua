@@ -6,6 +6,18 @@ local ns = select(2, ...)
 -- same conventional-commit grouping used for the GitHub/CurseForge release notes.
 ---@type { version: string, notes: string }[]
 ns.changelog = {
+  { version = "12.1.7-r5", notes = [==[
+### Features
+- share Wowhead links via Ctrl-click and /wb share (#1202)
+- show unlocked profession specializations (closes #1146) (#1200)
+
+### Bug Fixes
+- truncate long profession names beside skill value (#1206)
+- pass real frame to spec tooltip SetOwner (#1205)
+- show profession specs on their own line in Detail (#1204)
+- trim Summary rows after a character is removed (closes #1145) (#1199)
+
+]==] },
   { version = "12.1.7-r4", notes = [==[
 ### Bug Fixes
 - swap columns in place on toggle (closes #1111) (#1196)

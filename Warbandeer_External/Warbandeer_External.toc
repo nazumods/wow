@@ -2,7 +2,7 @@
 ## Category: Warband
 ## Title: Warbandeer External
 ## Notes: A queue between the Warbandeer addons and the Warbandeer desktop app (outbox in SavedVariables, generated inbox file)
-## Version: 12.1.7-r0
+## Version: 12.1.7-r1
 ## Author: Nazuraki
 ## IconTexture: Interface\Icons\inv_misc_note_01
 ## SavedVariables: WarbandeerExternalDB
