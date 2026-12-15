@@ -236,29 +236,9 @@ ns.Professions.fields = {
           end
         end
 
-        -- Total spec points spent across all spec trees for this profession.
-        -- Returns nil for secondary professions that have no spec tree.
-        if C_ProfSpecs and C_ProfSpecs.GetConfigIDForSkillLine then
-          local configID = C_ProfSpecs.GetConfigIDForSkillLine(skillLineID)
-          if configID and C_Traits and C_Traits.GetConfigInfo then
-            local configInfo = C_Traits.GetConfigInfo(configID)
-            if configInfo and configInfo.treeIDs then
-              local points = 0
-              for _, treeID in ipairs(configInfo.treeIDs) do
-                if C_Traits.GetTreeInfo then
-                  local treeInfo = C_Traits.GetTreeInfo(configID, treeID)
-                  if treeInfo and treeInfo.pointsSpent then
-                    points = points + treeInfo.pointsSpent
-                  end
-                end
-              end
-              profData.specPoints = points
-            end
-          end
-        end
-
-        -- Unlocked specialization tabs (#1146). The tabs hang off the current-expansion CHILD skill line;
-        -- fall back to the opened (parent) line when no such child is listed. nil keeps the previous capture.
+        -- Spec queries hang off the current-expansion CHILD skill line (Blizzard's spec frame passes
+        -- professionInfo.professionID, not the parent; #1198); fall back to the opened (parent) line
+        -- when no such child is listed.
         local specLine = skillLineID
         if C_TradeSkillUI.GetChildProfessionInfos then
           for _, child in ipairs(C_TradeSkillUI.GetChildProfessionInfos() or {}) do
@@ -268,6 +248,8 @@ ns.Professions.fields = {
             end
           end
         end
+        -- Total spend across the spec trees, and the unlocked tabs (#1146). nil keeps the previous capture.
+        profData.specPoints = ns.CaptureSpecPoints(specLine, C_ProfSpecs, C_Traits)
         profData.specs = ns.CaptureProfSpecs(specLine, C_ProfSpecs)
 
         -- Per-expansion learned recipes (ids + names).  Recipes are only queryable
