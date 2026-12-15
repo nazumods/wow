@@ -29,6 +29,7 @@ end
 ---@field barHeight  number   bar thickness
 ---@field sliceMargin number  nine-slice corner radius (px) of the bar texture (pair with barHeight = 2*margin for pill ends)
 ---@field nameColor  number[]? color for the name (defaults to on-surface)
+---@field nameFont   table?   font info for the name (defaults to theme body)
 ---@field valueColor number[]? color for the value (defaults to muted)
 ---@field barColor   number[]? fill tint (defaults to gold)
 ---@field trackColor number[]? track tint (defaults to neutral; paragon passes faction-dark)
@@ -61,13 +62,6 @@ local LabeledBar = Class(Frame, function(self)
   self.highlight:SliceMode(0)
   self.highlight:SetVertexColor(1, 1, 1, 0)
 
-  self.nameLabel = Label:new{
-    parent = self,
-    fontInfo = f.body,
-    color = self.nameColor or c.text,
-    text = self.label,
-    position = { TopLeft = {0, 0} },
-  }
   self.valueLabel = Label:new{
     parent = self,
     fontInfo = f.stat,
@@ -75,6 +69,17 @@ local LabeledBar = Class(Frame, function(self)
     text = self.value,
     justifyH = ui.justify.Right,
     position = { TopRight = {0, 0} },
+  }
+  -- The name's right edge is pinned to the value's left edge (word wrap off), so a long name truncates
+  -- instead of running over the value text.
+  self.nameLabel = Label:new{
+    parent = self,
+    fontInfo = self.nameFont or f.body,
+    color = self.nameColor or c.text,
+    text = self.label,
+    wordWrap = false,
+    justifyH = ui.justify.Left,
+    position = { TopLeft = {0, 0}, TopRight = {self.valueLabel, ui.edge.TopLeft, -6, 0} },
   }
   -- Name-row height computed from the font (a FontString reports GetHeight() == 0
   -- until it's been laid out a frame later, which would leave the frame too short
