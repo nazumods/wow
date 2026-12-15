@@ -63,6 +63,7 @@ function DetailView:_profRow(i)
   row.bar = LabeledBar:new{
     parent = panel,
     width = D.BAR_W,
+    nameFont = theme.fonts.bodySmall,  -- room beside the skill value for the longest profession names
     position = { TopLeft = {D.BAR_X, -D.BAR_Y} },
     -- Click the bar to open that profession's window. Only for the character you're logged in
     -- as: OpenTradeSkill opens YOUR profession of that skill, which on an alt's page is the
