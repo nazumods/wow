@@ -10,6 +10,7 @@ include_files = {
   "BarNonce/**/*.lua", "CombatOutline/**/*.lua", "HideBagBar/**/*.lua", "HideStanceBar/**/*.lua",
   "LibNAddOn/**/*.lua", "LibNUI/**/*.lua", "LibNUI-ModelViewer/**/*.lua", "LibNUI_Test/**/*.lua",
   "MouselookToggle/**/*.lua",
+  "Warbandeer_External/**/*.lua",
   "Recycle/**/*.lua",
   "ShadowsOfUI-DMF/**/*.lua", "ShadowsOfUI-GCD/**/*.lua", "ShadowsOfUI-Ilvl/**/*.lua",
   "ShadowsOfUI-Known/**/*.lua", "ShadowsOfUI-Upgrade/**/*.lua", "ShadowsOfUI-XP/**/*.lua",
@@ -35,6 +36,7 @@ files["LibNUI/debug.lua"] = {globals = {"SLASH_WDEBUG1"}}
 files["LibNUI_Test/**/*.lua"] = {globals = {"LibNUITest"}}
 files["LibNAddOn/api.lua"] = {globals = {"LibNAddOn"}}
 files["MouselookToggle/addon.lua"] = {globals = {"BINDING_NAME_MOUSELOOKTOGGLE_TOGGLE", "MouselookToggle_Toggle"}}
+files["Warbandeer_External/inbox.lua"] = {globals = {"WarbandeerExternalInbox"}}
 files["Recycle/addon.lua"] = {globals = {"HandleModifiedItemClick"}}
 files["ShadowsOfUI-Artisan/**/*.lua"] = {globals = {"SLASH_SUI_ARTISAN1"}}
 files["ShadowsOfUI-DMF/**/*.lua"] = {globals = {"SLASH_SUI_DMF1"}}
