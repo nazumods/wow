@@ -332,7 +332,8 @@ function DetailView:OnBeforeShow()
       -- The gear list hangs below the panel; fold its height into the next gap so
       -- the following panel stays left-aligned with this one yet clears the rows.
       local g = self._profRows[i]._numGearRows
-      local gearExtent = g > 0 and (D.PG_TOP_GAP + g * D.PG_ROW_H) or 0
+      local specsH = self._profRows[i]._specsH
+      local gearExtent = (g > 0 or specsH > 0) and (D.PG_TOP_GAP + specsH + g * D.PG_ROW_H) or 0
       profsBottomY = profsBottomY + gearExtent
       anchor = self._profRows[i].panel
       pendingGap = D.ROW_GAP + gearExtent

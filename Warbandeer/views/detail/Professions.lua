@@ -10,7 +10,7 @@ local C_TradeSkillUI = C_TradeSkillUI
 local D = ns.detail
 
 local DetailView = ns.views.DetailView
-local BottomLeft = ui.edge.BottomLeft
+local BottomLeft, TopLeft = ui.edge.BottomLeft, ui.edge.TopLeft
 
 -- Grab (or lazily create) a pooled profession panel: icon on the left, a labelled
 -- progress bar (skill / max) in the middle, and an intent dropdown on the right
@@ -31,7 +31,30 @@ function DetailView:_profRow(i)
       Height = D.ROW_H,
     },
   }
-  row = { panel = panel, gearRows = {}, _numGearRows = 0 }
+  row = { panel = panel, gearRows = {}, _numGearRows = 0, _specsH = 0 }
+
+  -- Unlocked specialization tabs (#1146): one muted, truncated line beneath the bar, aligned with
+  -- the gear rows (full list in a tooltip). Zero-height when the profession has none, so the gear
+  -- rows below -- anchored to this frame -- sit exactly where they did before.
+  local specs = Frame:new{
+    parent = panel,
+    position = { TopLeft = {panel, BottomLeft, D.PG_INDENT, -D.PG_TOP_GAP}, Width = D.PG_ROW_W, Height = 1 },
+  }
+  specs.text = Label:new{
+    parent = specs, fontInfo = theme.fonts.bodySmall, color = theme.colors.muted,
+    justifyH = ui.justify.Left, wordWrap = false,
+    position = { Left = {specs, ui.edge.Left, 0, 0}, Right = {specs, ui.edge.Right, 0, 0} },
+  }
+  specs:EnableMouse(true)
+  specs:SetScript("OnEnter", function()
+    if not row._specsTip then return end
+    GameTooltip:SetOwner(specs, "ANCHOR_RIGHT")
+    GameTooltip:SetText(row._specsTip, nil, nil, nil, nil, true)
+    GameTooltip:Show()
+  end)
+  specs:SetScript("OnLeave", GameTooltip_Hide)
+  specs:Hide()
+  row.specs = specs
 
   row.icon = Texture:new{
     parent = panel, layer = ui.layer.Artwork,
@@ -81,7 +104,7 @@ function DetailView:_profGearRow(row, j)
     parent = row.panel,
     position = {
       TopLeft = prev and {prev.frame, BottomLeft, 0, 0}
-                     or  {row.panel, BottomLeft, D.PG_INDENT, -D.PG_TOP_GAP},
+                     or  {row.specs, TopLeft, 0, 0},
       Width  = D.PG_ROW_W,
       Height = D.PG_ROW_H,
     },
@@ -123,12 +146,23 @@ function DetailView:_showProf(i, prof, anchor, gap)
   local maxSkill = prof.maxSkill or 0
   local skill = prof.skillLevel or 0
   local value = maxSkill > 0 and (skill .. " / " .. maxSkill) or tostring(skill)
-  -- Unlocked specialization tabs (#1146), e.g. "Alchemy: Transmutation, Potion Mastery"; absent until
-  -- the profession's window was opened on the character (and always on Forever, which has no C_ProfSpecs).
+  row.bar:Label(prof.name or ""):Value(value):Fill(maxSkill > 0 and skill / maxSkill or 0)
+
+  -- Specializations: absent until the profession's window was opened on the character (and always
+  -- on Forever, which has no C_ProfSpecs).
   local specs = ns.api:GetProfSpecs(self._char, prof.skillID)
-  local label = prof.name or ""
-  if specs and #specs > 0 then label = label .. ": " .. table.concat(specs, ", ") end
-  row.bar:Label(label):Value(value):Fill(maxSkill > 0 and skill / maxSkill or 0)
+  if specs and #specs > 0 then
+    local list = table.concat(specs, ", ")
+    row.specs.text:Text(list)
+    row._specsTip = list
+    row._specsH = D.PG_ROW_H
+    row.specs:Height(D.PG_ROW_H)
+    row.specs:Show()
+  else
+    row._specsTip, row._specsH = nil, 0
+    row.specs:Height(1)
+    row.specs:Hide()
+  end
 
   local intent = ns.data.GetProfIntent(self._char.name, prof.skillID)
   row.bar:BarColor(D.intentColor(intent))
@@ -152,6 +186,10 @@ function DetailView:_showProf(i, prof, anchor, gap)
     g = g + 1
     local item = entry.item
     local sub = self:_profGearRow(row, g)
+    if g == 1 then  -- first gear row sits below the specs line (0 or PG_ROW_H tall), not 1px off
+      sub.frame:ClearAllPoints()
+      sub.frame:TopLeft(row.specs, TopLeft, 0, -row._specsH)
+    end
     sub.frame._itemLink = item.link
     sub.name:Text(item.name or "?"):Color(D.rarityColor(item.link))
     if item.tier and item.tier > 0 then
