@@ -10,6 +10,20 @@ local HUNTER = 3 -- classId; only Hunters have a stable / challenge tames
 ---@class WarbandeerAPI
 local API = ns.api
 
+---Wowhead URL for an entity (see wowhead.lua); nil for an unknown kind or bad id. Used by the
+---share-link affordances in Warbandeer and Warbandeer_Collected (#500).
+---Picks the Forever branch on a Forever client; `bonus` is the item bonus-id list from `WowheadFromLink`.
+---@param kind WowheadKind
+---@param id number
+---@param bonus number[]?
+---@return string?
+function API:WowheadURL(kind, id, bonus) return ns.wowhead.URL(kind, id, ns.flavor.isForever, bonus) end
+
+---Wowhead kind and id for a WoW hyperlink; nil when the link type has no Wowhead page.
+---@param link string
+---@return WowheadKind? kind, number? id, number[]? bonus
+function API:WowheadFromLink(link) return ns.wowhead.FromLink(link) end
+
 ---Name of the currently logged-in character.
 ---@return string
 function API:GetCurrentCharacter() return ns.currentPlayer end

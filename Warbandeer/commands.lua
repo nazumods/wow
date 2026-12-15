@@ -12,6 +12,14 @@ for _, v in pairs(ns.views) do
   end, "Show the "..v.name.." view")
 end
 
+-- Link-to-Wowhead for Discord (#500): shift-click an item into the command line, or Ctrl-click a
+-- Detail / Suggested row.
+ns:registerCommand("share", nil, function(self, args)
+  if not ns.ShareLink(args or "") then
+    self.Print("Usage: /wb share [item link] — opens a copyable Wowhead link. Ctrl-click a gear or Suggested row to share it directly.")
+  end
+end, "Copy a Wowhead link for an item link, to paste in Discord")
+
 -- Manage the per-item accepted wrong-enchants the Detail view's right-click toggle writes
 -- (WarbandeerDB.ignoredEnchants, key "<itemID>:<enchantID>"). Since an accepted mismatch is
 -- silent in the UI, these give a way to see and reset them.

@@ -46,6 +46,8 @@ Mark what you're chasing and rate how it looks. Both grids have both — armor s
 individual weapon looks — and both are saved account-wide, independent of whether
 you've collected the thing.
 
+- **Share a set** — **Ctrl-click** a set's cell in the armour grid to open a copy window with its Wowhead
+  link highlighted: press Ctrl+C, then paste it into Discord.
 - **Wanted** — **Shift-click** any of a set's appearances in the grid (or use the
   **Wanted** button in the dressing room) to flag the set. Wanted sets show a gold star in the grid, the header
   keeps a running `★` count, and the **Wanted only** title-bar button filters the

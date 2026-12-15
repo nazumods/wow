@@ -79,6 +79,7 @@ data/travelerslog.lua
 login.lua
 logging.lua
 
+wowhead.lua
 api.lua
 
 dump.lua

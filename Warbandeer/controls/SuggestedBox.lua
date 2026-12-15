@@ -143,6 +143,11 @@ function SuggestedBox:_row(i)
   -- for an equipped slot, else _itemLink when the slot is empty).
   frame:SetScript("OnMouseUp", function(_, button)
     if button ~= "LeftButton" then return end
+    -- Ctrl-click → copyable Wowhead link for the suggested item (#500).
+    -- Only takes the click when the row has an item to share, so a link-less row (a world quest) still
+    -- opens the map on Ctrl-click.
+    local link = frame._compareLink or frame._itemLink
+    if IsControlKeyDown() and link and ns.ShareLink(link) then return end
     if frame._mapID then
       if OpenWorldMap then OpenWorldMap(frame._mapID) end
       -- OpenWorldMap defaults the canvas to the player's *current* zone, so a WQ in a

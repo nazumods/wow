@@ -178,7 +178,13 @@ function D.attachItemTip(frame)
   -- specific item (toggles the per-item ignore), then re-render so the note clears/returns.
   -- Accepting (silencing) asks for confirmation; un-accepting (re-flagging) is immediate.
   -- No-op otherwise (`_enchMismatch` is set per render only for slots with a mismatch).
+  -- Ctrl-click a row → copyable Wowhead link for its item (#500); takes the click so it neither
+  -- flashes the upgrade nor toggles an enchant.
   frame:SetScript("OnMouseUp", function(_, button)
+    if button == "LeftButton" and IsControlKeyDown() and frame._itemLink then
+      ns.ShareLink(frame._itemLink)
+      return
+    end
     if button == "LeftButton" and frame._upgradeLink then ns.FlashItem(frame._upgradeLink) end
     if button == "RightButton" and frame._enchMismatch then
       local m = frame._enchMismatch
