@@ -62,6 +62,44 @@ describe("ns.CaptureProfSpecs", function()
   end)
 end)
 
+describe("ns.CaptureSpecPoints", function()
+  local CHILD, PARENT = 2823, 171
+  -- Only the child line has a config, like the live API (#1198): the parent-line query returned nil/0.
+  local function P()
+    return { GetConfigIDForSkillLine = function(line) return line == CHILD and 99 or 0 end }
+  end
+  local function T()
+    return {
+      GetConfigInfo = function(id) return id == 99 and { treeIDs = { 1, 2 } } or nil end,
+      GetTreeCurrencyInfo = function(_, tree) return { { traitCurrencyID = 1, quantity = 5, spent = 99, spentInTree = tree * 10 } } end,
+    }
+  end
+
+  it("sums pointsSpent over the trees of the child skill line", function()
+    local ns = load()
+    assert.equal(30, ns.CaptureSpecPoints(CHILD, P(), T()))
+  end)
+
+  it("does not read the parent line (no config there)", function()
+    local ns = load()
+    assert.is_nil(ns.CaptureSpecPoints(PARENT, P(), T()))
+  end)
+
+  it("returns nil when an API is missing or a config has no trees", function()
+    local ns = load()
+    assert.is_nil(ns.CaptureSpecPoints(CHILD, nil, T()))
+    assert.is_nil(ns.CaptureSpecPoints(CHILD, P(), nil))
+    assert.is_nil(ns.CaptureSpecPoints(CHILD, P(), { GetConfigInfo = function() return {} end, GetTreeCurrencyInfo = T().GetTreeCurrencyInfo }))
+  end)
+
+  it("is 0 when trees exist but nothing is spent", function()
+    local ns = load()
+    local t = T()
+    t.GetTreeCurrencyInfo = function() return { { spentInTree = 0 } } end
+    assert.equal(0, ns.CaptureSpecPoints(CHILD, P(), t))
+  end)
+end)
+
 describe("WarbandeerApi GetProfSpecs", function()
   it("reads the stored names for a parent skill line", function()
     local ns = load()
