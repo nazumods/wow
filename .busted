@@ -17,6 +17,7 @@ return {
       "ShadowsOfUI-Reputations/spec",
       "Warbandeer_Decor/spec",
       "Warbandeer_Collected/spec",
+      "Warbandeer_External/spec",
       "HideBagBar/spec",
       "ShadowsOfUI-Ilvl/spec",
       "ShadowsOfUI-Artisan/spec",

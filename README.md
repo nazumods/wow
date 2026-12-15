@@ -33,6 +33,7 @@ unlock extra functionality when they're also installed. Each addon's own README 
 | [Warbandeer_Collected](Warbandeer_Collected/README.md) | LibNAddOn + LibNUI + LibNUI-ModelViewer + Warbandeer_Characters | — | Transmog set collection tracker (`/collected`) with wanted flags and S–F tier ranking. |
 | [Warbandeer_Decor](Warbandeer_Decor/README.md) | LibNAddOn + LibNUI | — | Account-wide housing decor collection tracker (`/housingdecor`) with owned counts, filters, and wanted flags. |
 | [Warbandeer_Bars](Warbandeer_Bars/README.md) | LibNAddOn | — | Headless action-bar/keybind/macro profile layer, per character + spec. |
+| [Warbandeer_External](Warbandeer_External/README.md) | LibNAddOn | — | A mailbox between the Warbandeer addons and the desktop app: an outbox other addons queue messages in and a generated inbox the app writes (syncs on `/reload`). Not published yet. |
 | [Warbandeer_Alias](Warbandeer_Alias/README.md) | LibNAddOn + LibNUI | — | Prefixes your guild chat messages with an alias so guildmates recognize your alts. |
 
 ### Custom UI
