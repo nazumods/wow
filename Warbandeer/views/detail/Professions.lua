@@ -48,7 +48,7 @@ function DetailView:_profRow(i)
   specs:EnableMouse(true)
   specs:SetScript("OnEnter", function()
     if not row._specsTip then return end
-    GameTooltip:SetOwner(specs, "ANCHOR_RIGHT")
+    GameTooltip:SetOwner(specs._widget, "ANCHOR_RIGHT")
     GameTooltip:SetText(row._specsTip, nil, nil, nil, nil, true)
     GameTooltip:Show()
   end)
