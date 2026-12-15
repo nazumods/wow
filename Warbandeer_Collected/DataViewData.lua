@@ -149,14 +149,17 @@ function ns.CollectedRows(self)
         })
       end
       local onLeave = function() ns.HideInfoTip() end
-      -- Left-click previews the set; Shift-click flags/unflags it as wanted.
+      -- Left-click previews the set; Shift-click flags/unflags it as wanted; Ctrl-click copies its
+      -- Wowhead link to paste in Discord (#500).
       -- Both work for PTR-only sets: wanted is keyed by the globally-unique setId
       -- (the flag survives the set later shipping to live), and the dressing room
       -- resolves the appearance on a PTR client. On live it has no data for an
       -- upcoming set, so ShowDressingRoom prints a "preview on the PTR" hint instead
       -- of opening an empty viewer (see DressingRoom.lua).
       local onClick = function(cell)
-        if IsShiftKeyDown() then
+        if IsControlKeyDown() then
+          ns.ShareSet(set.id, set.name)
+        elseif IsShiftKeyDown() then
           ns:ToggleWanted(set.id)
           -- Broadcast rather than refresh this grid by hand (#765). The ratings listener
           -- (window.lua) does everything the old local branch did — `_refilter` when wanted-only

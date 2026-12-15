@@ -57,6 +57,9 @@ Loads on **WoW: Forever** (Interface 16001) as well as Retail. Views and Summary
 
 - **LibNAddOn**
 - **LibNUI**
+- **Sharing a link** — **Ctrl-click** a gear row in Detail or a row in its Suggested box (or type
+  `/wb share ` and shift-click an item into the chat box) to open a copy window with that item's Wowhead
+  link already highlighted: press Ctrl+C, then paste it into Discord.
 - **Warbandeer_Characters** — the data layer that does the actual collecting.
   Warbandeer is only the viewer; without the data layer it has nothing to show.
 - **Warbandeer_Bars** *(optional)* — for the Bars view.

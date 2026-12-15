@@ -124,6 +124,7 @@ views\titles\TitlesRender.lua
 
 window.lua
 
+share.lua
 commands.lua
 minimap.lua
 

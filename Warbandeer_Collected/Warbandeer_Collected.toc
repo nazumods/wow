@@ -84,6 +84,7 @@ controls\OutfitLibraryList.lua
 controls\OutfitLibraryPreview.lua
 controls\TransmogFrameButtons.lua
 
+share.lua
 GridShared.lua
 
 DataView.lua
