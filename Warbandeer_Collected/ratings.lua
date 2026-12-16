@@ -19,6 +19,7 @@
 ---@field IsIllusionWanted fun(self, sourceID: number): boolean  keyed by illusion sourceID, not visualID
 ---@field ToggleIllusionWanted fun(self, sourceID: number): boolean
 ---@field IllusionWantedCount fun(self): number
+---@field InterestSummary fun(self): CollectedInterest  defined in interest.lua
 local ns = select(2, ...)
 
 -- Ordered aesthetic tiers, best → worst. The index doubles as the cycle order for

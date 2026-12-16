@@ -163,6 +163,15 @@ function M.loadRatings(ns)
   return ns
 end
 
+---Load interest.lua over the ratings module.
+---@param ns table  as returned by M.load()
+---@return table ns
+function M.loadInterest(ns)
+  M.loadRatings(ns)
+  loadInto(ns, "interest.lua")
+  return ns
+end
+
 ---Load DataViewFilters.lua into an already-loaded `ns`, over stubs of what it destructures at load
 ---time. Only `DataView.BuildColInfo` is exercised — the filter/sort methods it also defines drive
 ---frames and stay in-game-tested.

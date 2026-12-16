@@ -37,6 +37,7 @@ data\setpieces.lua
 data\models.lua
 
 ratings.lua
+interest.lua
 weapontip.lua
 viewsync.lua
 outfitcodec.lua

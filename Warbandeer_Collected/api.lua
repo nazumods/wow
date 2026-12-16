@@ -170,6 +170,10 @@ function API:SetRaceRank(setId, raceId, rank) ns:SetRaceRank(setId, raceId, rank
 ---@return number
 function API:PlayerRace() return ns:PlayerRace() end
 
+---What the user has rated S/A/B and wishlisted, for consumers that suggest goals from it.
+---@return CollectedInterest
+function API:Interest() return ns:InterestSummary() end
+
 ---Register a callback fired after any wanted/rank change, so a consumer grid can
 ---live-refresh when the shared dressing room edits a rating. The callback receives the armour
 ---set that changed, or nil when several did (nil obliges a full refresh).

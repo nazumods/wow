@@ -60,6 +60,7 @@ ns.views = {}
 ns.viewOrder = {
   "overview",
   "summary",
+  "next",
   "vault",
   "detail",
   "gear",
@@ -134,6 +135,7 @@ end
 ---@class WarbandeerDB: AddOnDatabase
 ---@field settings {defaultView: integer, tooltipSide: integer, summaryColumns: table<string, boolean>, vaultColumns: table<string, boolean>, consumables: table<string, boolean>, barApplyDefaults: table<string, boolean>, debug: boolean}
 ---@field profIntent table<string,table<integer,string>> map of character name and skillLineID to crafter intent
+---@field nextGoals NextConfig? `/wb next` pins and mutes by goal id; created on first use, no version bump
 ---@field ignoredEnchants table<string, boolean> per-item accepted wrong-enchants, key "<itemID>:<enchantID>"
 
 function ns:MigrateDB()
