@@ -6,6 +6,11 @@ local ns = select(2, ...)
 -- same conventional-commit grouping used for the GitHub/CurseForge release notes.
 ---@type { version: string, notes: string }[]
 ns.changelog = {
+  { version = "12.1.7-r6", notes = [==[
+### Features
+- /wb next goal tracker, slice 1 (Refs #693) (#1207)
+
+]==] },
   { version = "12.1.7-r5", notes = [==[
 ### Features
 - share Wowhead links via Ctrl-click and /wb share (#1202)
