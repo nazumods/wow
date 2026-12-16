@@ -78,6 +78,9 @@ views\summaryCol\titles.lua
 views\summaryCol\gold.lua
 views\summaryColumnsSettings.lua
 
+next\engine.lua
+next\collections.lua
+
 views\RowDecorator.lua
 views\FactionFilter.lua
 views\SummaryView.lua
@@ -111,6 +114,7 @@ views\BarsPreview.lua
 views\BarsApply.lua
 views\barApplyDefaultsSettings.lua
 views\BarsView.lua
+views\NextView.lua
 views\CollectedView.lua
 views\HousingDecorView.lua
 views\reps\ReputationsData.lua

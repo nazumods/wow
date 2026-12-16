@@ -10,6 +10,8 @@ local M = {}
 -- Pure files this addon exposes for unit testing (extend as more pure logic is added).
 local FILES = {
   "views/titles/TitlesCompute.lua",
+  "next/engine.lua",
+  "next/collections.lua",
 }
 
 ---@return table ns  a fresh namespace with the pure modules loaded
