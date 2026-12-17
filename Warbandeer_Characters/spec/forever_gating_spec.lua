@@ -195,6 +195,18 @@ describe("Warbandeer_Characters on Forever", function()
       assert.is_true(#ns.AchievementCatalog.checklist.midnight > 0)
     end)
 
+    it("Midnight checklist tracks every Lorewalking campaign exactly once", function()
+      load("data/achievementcatalog.lua")
+      local seen = {}
+      for _, id in ipairs(ns.AchievementCatalog.checklist.midnight) do
+        assert.is_nil(seen[id], "duplicate checklist id " .. id)
+        seen[id] = true
+      end
+      for _, id in ipairs({ 61467, 61442, 42189, 42188, 42187, 63691, 63712, 63604, 63710 }) do
+        assert.is_true(seen[id], "missing Lorewalking id " .. id)
+      end
+    end)
+
     it("Retail: the Legion achievement section is populated", function()
       load("data/achievementcatalog.lua")
       assert.same({ 10459, 11160, 11163 }, ns.AchievementCatalog.legion)

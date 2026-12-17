@@ -26,6 +26,17 @@ ns.AchievementCatalog = {
       61452, -- Sojourner of Zul'Aman
       61739, -- Sojourner of Harandar
       61864, -- Sojourner of Voidstorm
+      -- Lorewalking campaigns (account-wide). 61467, 42189, 42188 and 42187 also appear in
+      -- `milestones`; the snapshot dedupes them.
+      61467, -- Lorewalking: The Elves of Quel'Thalas
+      61442, -- Lorewalking: The Loa
+      42189, -- Lorewalking: The Lich King
+      42188, -- Lorewalking: Blade's Bane
+      42187, -- Lorewalking: Ethereal Wisdom
+      63691, -- Lorewalking: Thrall
+      63712, -- Lorewalking: Jaina
+      63604, -- Lorewalking: Tyr
+      63710, -- Lorewalking: Titans
     },
     dragonflight = {
       19458, -- A World Awoken (Dragonflight meta)
