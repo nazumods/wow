@@ -67,7 +67,7 @@ jobs:
         run: luarocks install luacheck
       - name: Lint regenerated file
         if: steps.check.outputs.regen == 'true'
-        run: luacheck Warbandeer_Collected/data/weaponsources_ptr.lua --codes
+        run: luacheck Warbandeer_Collected/data/weaponsources_ptr.lua Warbandeer_Collected/data/newlooks.lua --codes
 
       - name: Open PR replacing the weapon PTR preview
         if: steps.check.outputs.regen == 'true'
@@ -76,7 +76,9 @@ jobs:
           branch: bot/collected-weapons-ptr-refresh
           delete-branch: true
           # Only the data file — the luacheck step leaves a .luarocks/ dir behind.
-          add-paths: Warbandeer_Collected/data/weaponsources_ptr.lua
+          add-paths: |
+            Warbandeer_Collected/data/weaponsources_ptr.lua
+            Warbandeer_Collected/data/newlooks.lua
           commit-message: "chore(collected): refresh the weapon PTR preview data"
           title: "chore(collected): refresh the weapon PTR preview data"
           body: |
@@ -85,6 +87,9 @@ jobs:
             delta — the weapon/off-hand appearances on the newest PTR patch above live (wago's
             `wowt` or `wowxptr` product, named in the file header) but not yet on live (`wow`). This fires when a **new PTR patch** opens, or when the previewed
             patch has **gone live** (the delta then empties — nothing is upcoming).
+
+            `data/newlooks.lua` (the look ids the unrated helper treats as new) is updated in the same
+            run: unioned within a patch, replaced by the next patch's delta, left alone when the delta empties.
 
             The whole list is replaced (it represents one patch). `ns.WeaponPtrBuild` at
             the top of the file shows the live/PTR builds it came from.

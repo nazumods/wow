@@ -24,6 +24,8 @@ local GameTooltip = GameTooltip
 ---@field WeaponSourceInfo fun(grp: table, isPtr: boolean?): string[]  weapon row progress lines (WeaponViewData)
 ---@field GRID_EMPTY_H number  row-area height reserved for a grid's empty-state message
 ---@field GridEmptyMessage fun(grid: table, on: boolean, noun: string)
+---@field UnratedOnlyActive fun(view: table): boolean  is the "unrated only" filter on
+---@field ToggleUnratedOnly fun(grid: table): boolean  flip it, refilter, notify the host; returns the new state
 ---@field baseName fun(name: string): string
 ---@field sortByExpansion fun(order: number[], source: table[], reverse: boolean?)
 ---@field FitNameCol fun(grid: table, nameCol: number): boolean
@@ -34,7 +36,7 @@ local GameTooltip = GameTooltip
 ---@field BuildGridStrip fun(grid: table, parent: table, onModeChanged: fun()?, words: string): table
 ---@field RefreshGridMarks fun(grid: table, resolve: fun(data: table): any, only: (fun(data: table): boolean?)?)
 ---@field EnsureRowVisible fun(scroll: table, rowTop: number, rowH: number)
----@field GridRowOrder fun(view: table, source: table[], wantedFn: fun(grp: table): boolean): number[]
+---@field GridRowOrder fun(view: table, source: table[], wantedFn: fun(grp: table): boolean, unratedFn: (fun(grp: table): boolean)?): number[]
 ---@field EnsureDressedCursor fun(grid: table)
 ---@field LiveSlots fun(grid: table): number  how many of `grid.cells`' slots hold a shown row
 ---@field HighlightGridCell fun(grid: table, match: (fun(data: table): boolean)?, scroll: boolean?)
@@ -165,6 +167,16 @@ function ns.BuildGridStrip(grid, parent, onModeChanged, words)
   grid._syncWantedBtn = function() wantedBorder:Color(grid._wantedOnly and gold or divider) end
   x = x + IB + GAP
 
+  -- "Unrated only": rows (and cells) still waiting for a tier, so new content can be rated from the grid.
+  local unratedBorder = toggle{ x = x, text = "UNR", active = false,
+    tip = function()
+      return grid._unratedOnly and ("Unrated only — click to show all %s"):format(words)
+                               or  ("Show only %s you haven't rated yet"):format(words)
+    end,
+    onClick = function() ns.ToggleUnratedOnly(grid) end }
+  grid._syncUnratedBtn = function() unratedBorder:Color(grid._unratedOnly and gold or divider) end
+  x = x + BW + GAP
+
   -- Neutral border (always-on control, no active-highlight glow); the gold calendar glyph carries
   -- the direction. Only the icon face is captured (swapped on toggle).
   sortIcon = select(2, toggle{ x = x, tex = NEWEST_ICON, tint = gold,
@@ -220,6 +232,29 @@ end
 ---@return boolean
 function ns.WantedOnlyActive(view)
   return view._wantedOnly and not view._ptr
+end
+
+---Is the "unrated only" filter in force?
+---
+---**Unlike ★, it applies under PTR preview too:** upcoming content is exactly what arrives unrated,
+---and ratings are keyed by the same ids on the PTR list, so there is nothing to bypass.
+---@param view table  a DataView / WeaponView instance
+---@return boolean
+function ns.UnratedOnlyActive(view)
+  return view._unratedOnly == true
+end
+
+---Flip the "unrated only" filter: rebuild the rows, repaint the button, tell the host so its counter
+---follows (both grids' `VisibleCounts` honour the filter). Shared because the two classes' toggles
+---would be identical.
+---@param grid table  a DataView / WeaponView instance
+---@return boolean unratedOnly  the new state
+function ns.ToggleUnratedOnly(grid)
+  grid._unratedOnly = not grid._unratedOnly
+  grid:_refilter()
+  if grid._syncUnratedBtn then grid._syncUnratedBtn() end
+  if grid.onFilterChanged then grid:onFilterChanged() end
+  return grid._unratedOnly
 end
 
 ---@param view table  a DataView / WeaponView instance
@@ -482,14 +517,18 @@ end
 ---@param view table  a DataView / WeaponView instance (its filter/sort/PTR flags drive the result)
 ---@param source table[]  the row source to select from
 ---@param wantedFn fun(grp: table): boolean  does this group hold anything flagged wanted
+---@param unratedFn (fun(grp: table): boolean)?  does this group hold anything unrated (gates rows when "unrated only" is on)
 ---@return number[] order  source indices, in display order
-function ns.GridRowOrder(view, source, wantedFn)
+function ns.GridRowOrder(view, source, wantedFn, unratedFn)
   local order = {}
   local wantedOnly = ns.WantedOnlyActive(view)
+  local unratedOnly = unratedFn and ns.UnratedOnlyActive(view)
   for i = 1, #source do
     -- Expansion/category filter, plus (when "wanted only" is on) drop whole rows holding nothing
-    -- wanted, so the grid shows just the target list rather than blanked filler rows.
-    if ns.GridMatches(view, source[i]) and (not wantedOnly or wantedFn(source[i])) then
+    -- wanted, so the grid shows just the target list rather than blanked filler rows. "Unrated only"
+    -- drops rows with nothing left to rate, the same way; the two gates AND together.
+    if ns.GridMatches(view, source[i]) and (not wantedOnly or wantedFn(source[i]))
+       and (not unratedOnly or unratedFn(source[i])) then
       order[#order + 1] = i
     end
   end
@@ -762,7 +801,8 @@ ns.GRID_EMPTY_H = 48
 ---@param noun string  plural noun for what the grid is empty of ("sets" / "weapon looks")
 function ns.GridEmptyMessage(grid, on, noun)
   local text = ns.WantedOnlyActive(grid) and ("You haven't flagged any %s wanted."):format(noun)
-                                         or  ("No %s match these filters."):format(noun)
+    or ns.UnratedOnlyActive(grid) and ("No unrated %s match these filters."):format(noun)
+    or ("No %s match these filters."):format(noun)
   if not on then
     if grid._emptyMsg then grid._emptyMsg:Hide() end
     return

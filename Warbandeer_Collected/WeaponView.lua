@@ -18,6 +18,8 @@ local GameTooltip = GameTooltip
 ---@field _reverse boolean? sort by expansion newest-first (release 12→1; defaults true)
 ---@field _expansion number|string? release filter — a release index, or "all"
 ---@field _category string? category filter — a category name, or "all"
+---@field _unratedOnly boolean? show only rows/cells with no tier yet (ns.ToggleUnratedOnly)
+---@field _syncUnratedBtn fun()? repaints the UNR toggle border
 ---@field _wantedOnly boolean? show only rows holding a wanted look (cells holding none still blank; empty → _setEmpty message) — see ToggleWantedOnly
 ---@field _syncWantedBtn fun()? repaints the ★ toggle's border when other chrome drives the filter (registered by BuildFilterStrip)
 ---@field _ptr boolean? PTR PREVIEW — show the upcoming (ns.WeaponPtrSources) weapons instead of live
@@ -51,6 +53,7 @@ end, {
   _expansion = "all",
   _category = "all",
   _wantedOnly = false,
+  _unratedOnly = false,
   _ptr = false,
   -- Row builder lives in WeaponViewData.lua; the base TableFrame calls it via GetData in onLoad.
   -- Bracketed for the profiler exactly as the armour grid's is (see profile.lua).

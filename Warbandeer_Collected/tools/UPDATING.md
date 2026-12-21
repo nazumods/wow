@@ -605,3 +605,19 @@ tracking issue (auto-closed on recovery), like the armor PTR watcher.
 > The grid + counter render on the **live** client (the appearances just aren't collectible yet); the
 > 3D drill-in works on the PTR, and on a live client prints a note pointing you to the PTR — same as
 > the armor preview.
+
+## The "new in this patch" id lists (`data/newsets.lua`, `data/newlooks.lua`)
+
+`/collected unrated` and the grids' **UNR** filter treat a set or weapon look as **new** when its id is in
+these two files (`ns.NewSetIds`, `ns.NewLookIds`: `{ patch = "12.2.0", ids = { [id] = true, ... } }`);
+until a file has ids they fall back to the whole current expansion and say so.
+
+They are written by the same runs that write the PTR preview, so the daily watchers commit them in the same
+PR (`add-paths` in `update-collected-ptr.yml` / `update-collected-weapons-ptr.yml`):
+
+- `pwsh ./update-sets.ps1 -PtrDelta` also writes `newsets.lua`; `pwsh ./update-sets.ps1 -Weapons -PtrDelta` also writes `newlooks.lua`.
+- **Same patch** already stamped: the ids are **unioned**, so ids from earlier PTR builds are never dropped.
+- **A newer patch's delta**: the file is **replaced**.
+- **Empty delta** (nothing ahead of live, or the patch just went live and the preview was cleared): the file is **left as is**, so the ids outlive the preview.
+
+The watchers only regenerate when a new PTR *patch* opens, so builds added within a patch are picked up by running the two commands above by hand (they union) -- worth doing once more just before launch.

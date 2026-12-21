@@ -94,12 +94,22 @@ describe("filterToggle", function()
         ExpansionOptions = function() return {} end, CategoryOptions = function() return {} end }
     end
 
-    it("gives the PTR, wanted and sort toggles a tooltip", function()
+    it("gives the PTR, wanted, unrated and sort toggles a tooltip", function()
       local btns = stripButtons(newGrid())
-      assert.equals(3, #btns)
-      for i = 1, 3 do
+      assert.equals(4, #btns)
+      for i = 1, 4 do
         assert.is_true(btns[i].OnEnter ~= ns.ui.Button.OnEnter, "toggle " .. i .. " has no tooltip handler")
       end
+    end)
+
+    it("words the unrated tooltip for both states", function()
+      local grid = newGrid()
+      local unr = stripButtons(grid)[3]
+      unr.OnEnter(unr)
+      assert.equals("Show only sets you haven't rated yet", tipText)
+      grid._unratedOnly = true
+      unr.OnEnter(unr)
+      assert.equals("Unrated only — click to show all sets", tipText)
     end)
 
     it("words the PTR tooltip for both states", function()

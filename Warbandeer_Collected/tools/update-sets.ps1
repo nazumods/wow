@@ -69,6 +69,12 @@ param(
   # demand, not on the weekly cadence.
   [switch]$PtrDelta,
   [string]$PtrFile = (Join-Path $PSScriptRoot '..' 'data' 'sets_ptr.lua'),
+  # "New in this patch" id lists the unrated helper reads (data/newsets.lua, data/newlooks.lua): the set ids /
+  # weapon look ids of the PTR delta, stamped with the PTR patch. Written by -PtrDelta / -Weapons -PtrDelta,
+  # unioned within a patch, replaced when a newer patch's delta appears, and left alone while the delta is
+  # empty -- so they outlive the preview being cleared when the patch goes live.
+  [string]$NewSetsFile = (Join-Path $PSScriptRoot '..' 'data' 'newsets.lua'),
+  [string]$NewLooksFile = (Join-Path $PSScriptRoot '..' 'data' 'newlooks.lua'),
   [string]$LiveBuild,         # explicit live build for the delta (default: latest wow)
   [string]$PtrBuild,          # explicit PTR build for the delta (default: the newest patch above live across wowt and wowxptr; none ahead -> empty preview)
   # Coverage-audit mode: report the wago TransmogSet groups we DON'T curate in
@@ -137,6 +143,48 @@ function Get-WagoCsv([string]$table, [string]$build) {
 }
 # Escape a value for a double-quoted Lua string literal.
 function LuaEsc([string]$s) { $s.Replace('\', '\\').Replace('"', '\"') }
+
+# Write one "new in this patch" id file (data/newsets.lua or data/newlooks.lua).
+#   - No ids (an empty delta: nothing ahead of live, or the patch just went live) -> the file is left
+#     exactly as it is, which is what keeps the last patch's ids after the preview is cleared.
+#   - Same patch already stamped -> union, so ids from earlier builds of the patch are never dropped
+#     (sets are added and removed between PTR builds).
+#   - A different patch -> replace: the next patch's delta has appeared.
+# Returns the text it wrote, or $null when it wrote nothing. Output is deterministic (sorted ids), so a
+# re-run with unchanged data is no diff.
+function Write-NewIdsFile([string]$Path, [string]$Field, [string]$Source, [int[]]$Ids, [string]$PtrBuild) {
+  if (-not $Ids -or $Ids.Count -eq 0) { Write-Host "No new ids for $Field -- left $Path as is." -ForegroundColor Green; return $null }
+  $patch = ($PtrBuild -split '\.')[0..2] -join '.'
+  $all = [System.Collections.Generic.SortedSet[int]]::new()
+  foreach ($i in $Ids) { [void]$all.Add($i) }
+  if (Test-Path -LiteralPath $Path) {
+    $cur = [System.IO.File]::ReadAllText($Path)
+    if ($cur -match 'patch\s*=\s*"([^"]+)"' -and $Matches[1] -eq $patch) {
+      foreach ($m in [regex]::Matches($cur, '\[(\d+)\]\s*=\s*true')) { [void]$all.Add([int]$m.Groups[1].Value) }
+    }
+  }
+  $L = [System.Collections.Generic.List[string]]::new()
+  $L.Add('---@type Warbandeer_Collected')
+  $L.Add('local ns = select(2, ...)')
+  $L.Add("-- Generated from the wago.tools $Source delta by tools/update-sets.ps1 ($PtrBuild patch $patch). Do not hand-edit.")
+  $L.Add('-- Ids added in the stamped patch. Kept after the patch goes live (the preview is cleared, this is not) and')
+  $L.Add('-- replaced only when the next patch''s delta appears. See UPDATING.md.')
+  $L.Add('')
+  $L.Add('---@class Warbandeer_Collected')
+  $L.Add("---@field $Field { patch: string?, ids: table<number, boolean> }")
+  $L.Add("ns.$Field = { patch = ""$patch"", ids = {")
+  $sorted = @($all)
+  for ($i = 0; $i -lt $sorted.Count; $i += 8) {
+    $end = [Math]::Min($i + 7, $sorted.Count - 1)
+    $L.Add('  ' + (($sorted[$i..$end] | ForEach-Object { "[$_] = true," }) -join ' '))
+  }
+  $L.Add('} }')
+  $text = ($L -join "`n") + "`n"
+  if ((Test-Path -LiteralPath $Path) -and ([System.IO.File]::ReadAllText($Path) -eq $text)) { Write-Host "No changes -- $Path already current." -ForegroundColor Green; return $null }
+  [System.IO.File]::WriteAllText($Path, $text, [System.Text.UTF8Encoding]::new($false))
+  Write-Host "Wrote $Path ($($all.Count) ids, patch $patch)." -ForegroundColor Green
+  return $text
+}
 
 # Single source of truth for deliberately-excluded wago groups/rows (tools/excludes.txt),
 # read by both -AuditCoverage and -Expand. Two granularities:
@@ -1676,6 +1724,10 @@ if ($Weapons -and $PtrDelta) {
   foreach ($ln in $body.lines) { $L.Add($ln) }
   $newText = ($L -join "`n").TrimEnd() + "`n"
 
+  # The look ids the unrated helper treats as new in this patch (see Write-NewIdsFile).
+  $newLooks = @(foreach ($r in $ptrOnly.Values) { foreach ($t in $r.types.Values) { foreach ($v in $t) { [int]$v } } })
+  [void](Write-NewIdsFile $NewLooksFile 'NewLookIds' 'weapon PTR' $newLooks $PtrBuild)
+
   # Staleness ignores the build-stamp line, so a within-patch build bump with identical data is no diff.
   function WPtrStrip([string]$s) { (($s -split "`n") | Where-Object { $_ -notmatch '^-- Generated from wago\.tools' }) -join "`n" }
   $curPtr = if (Test-Path -LiteralPath $WeaponsPtrFile) { [System.IO.File]::ReadAllText($WeaponsPtrFile) } else { '' }
@@ -1895,6 +1947,9 @@ if ($PtrDelta) {
   $newText = ($L -join "`n").TrimEnd() + "`n"
   [System.IO.File]::WriteAllText($PtrFile, $newText, [System.Text.UTF8Encoding]::new($false))
   Write-Host "Wrote $PtrFile ($($buckets.Count) upcoming row(s))." -ForegroundColor Green
+  # The set ids the unrated helper treats as new in this patch (see Write-NewIdsFile).
+  $newSets = @(foreach ($b in $buckets.Values) { foreach ($s in $b.slots.Values) { [int]$s.id } })
+  [void](Write-NewIdsFile $NewSetsFile 'NewSetIds' 'TransmogSet PTR' $newSets $PtrBuild)
   exit 0
 }
 
