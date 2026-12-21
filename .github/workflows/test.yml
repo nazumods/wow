@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # bot-pr-checks.yml dispatches this on bot/* branches: PRs opened with GITHUB_TOKEN never fire pull_request.
+  workflow_dispatch:
 
 # Supersede an in-flight run when a PR gets new commits (the synchronize pile-up); main runs are
 # left to finish so they keep the build-keyed wago cache warm for PRs to restore.
