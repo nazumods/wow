@@ -1,0 +1,88 @@
+name: Check bot PRs
+
+# PRs that the update-* workflows open with GITHUB_TOKEN never trigger `pull_request` workflows, so a bot
+# PR (bot/* branch, author github-actions[bot]) sits "blocked" with no checks until a person pushes to it
+# (#1181, #1182, #1197 sat for weeks; #1174 and #1162 only merged after a manual "Update branch"). A
+# `workflow_dispatch` run is the one trigger GITHUB_TOKEN may start, and its check runs attach to the
+# branch head SHA, so this job dispatches test.yml (and app-test.yml for PRs that touch apps/) for every
+# open bot PR whose head SHA has no check run yet. The checks are the real ones, not a bypass.
+#
+# It also keeps one tracking issue listing bot PRs that have been open longer than STALE_DAYS, so a stalled
+# one is visible even if dispatching does not satisfy the required checks. No new secret or token.
+on:
+  schedule:
+    - cron: "30 9 * * *" # daily 09:30 UTC, after the watchers (07:00-08:00)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: write # gh workflow run (workflow_dispatch) -- the one trigger GITHUB_TOKEN is allowed to fire
+  issues: write
+
+concurrency:
+  group: bot-pr-checks
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      STALE_DAYS: "3"
+      LABEL: bot-pr-stalled
+    steps:
+      - name: Dispatch checks for bot PR heads that have none
+        run: |
+          set -euo pipefail
+          gh pr list -R "$REPO" --state open --author "app/github-actions" --limit 50 \
+            --json number,headRefName,headRefOid --jq '.[] | select(.headRefName | startswith("bot/")) | [.number, .headRefName, .headRefOid] | @tsv' \
+            > prs.tsv
+          while IFS=$'\t' read -r num branch sha; do
+            [ -n "$num" ] || continue
+            # Only check runs from this repo's own workflows count; another app's check says nothing about CI.
+            runs=$(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions")] | length')
+            if [ "$runs" -gt 0 ]; then
+              echo "#$num ($branch @ ${sha:0:8}): $runs check run(s) already -- nothing to do."
+              continue
+            fi
+            echo "#$num ($branch @ ${sha:0:8}): no checks -- dispatching."
+            # A branch cut before workflow_dispatch reached test.yml cannot be dispatched (HTTP 422); warn and
+            # carry on so the other PRs and the tracking step still run. It recovers after its next refresh.
+            gh workflow run test.yml -R "$REPO" --ref "$branch" \
+              || echo "::warning::#$num ($branch): could not dispatch test.yml -- branch likely lacks workflow_dispatch; it needs a refresh or Update branch."
+            files=$(gh api --paginate "repos/$REPO/pulls/$num/files?per_page=100" --jq '.[].filename')
+            if printf '%s\n' "$files" | grep -c '^apps/' > /dev/null; then
+              gh workflow run app-test.yml -R "$REPO" --ref "$branch" \
+                || echo "::warning::#$num ($branch): could not dispatch app-test.yml."
+            fi
+          done < prs.tsv
+
+      - name: Track bot PRs that have stayed open too long
+        if: always()
+        run: |
+          set -euo pipefail
+          cutoff=$(date -u -d "$STALE_DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)
+          stale=$(gh pr list -R "$REPO" --state open --author "app/github-actions" --limit 50 \
+            --json number,title,headRefName,createdAt,url \
+            | jq --arg cutoff "$cutoff" '[.[] | select(.headRefName | startswith("bot/")) | select(.createdAt < $cutoff)]')
+          lines=$(printf '%s' "$stale" | jq -r '.[] | "- \(.url) \(.title) (open since \(.createdAt[0:10]))"')
+          existing=$(gh issue list -R "$REPO" --label "$LABEL" --state open --json number --jq '.[0].number // ""')
+          if [ -z "$lines" ]; then
+            [ -z "$existing" ] || gh issue close -R "$REPO" "$existing" --comment "No bot PR is waiting any more -- $RUN_URL"
+            exit 0
+          fi
+          gh label create "$LABEL" -R "$REPO" --color FBCA04 \
+            --description "A bot-opened PR has been open for days without merging" 2>/dev/null || true
+          body=$(printf '%s\n' \
+            "Bot PRs open for more than $STALE_DAYS days (checked by $RUN_URL):" '' "$lines" '' \
+            'Each needs a look: merge it if its checks are green, or check why it is blocked (the bot branch is force-pushed on every refresh).')
+          if [ -n "$existing" ]; then
+            gh issue edit -R "$REPO" "$existing" --body "$body"
+          else
+            gh issue create -R "$REPO" --label "$LABEL" --title "Bot PRs waiting for review or merge" --body "$body"
+          fi
