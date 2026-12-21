@@ -21,7 +21,7 @@ describe("GridRowOrder", function()
   local function view(o)
     o = o or {}
     return { _ptr = o.ptr, _expansion = o.expansion or "all", _category = o.category or "all",
-             _wantedOnly = o.wantedOnly, _reverse = o.reverse }
+             _wantedOnly = o.wantedOnly, _reverse = o.reverse, _unratedOnly = o.unratedOnly }
   end
 
   local function group(name, release, category)
@@ -30,6 +30,52 @@ describe("GridRowOrder", function()
 
   local none = function() return false end
   local all = function() return true end
+
+  describe("unrated only", function()
+    local source = { group("a", 1, "Raid"), group("b", 1, "Raid"), group("c", 2, "Raid") }
+    local second = function(grp) return grp == source[2] end
+
+    it("is a no-op without the flag, even when a predicate is passed", function()
+      assert.same({ 1, 2, 3 }, ns.GridRowOrder(view(), source, none, none))
+    end)
+
+    it("keeps only rows the predicate accepts when the flag is on", function()
+      assert.same({ 2 }, ns.GridRowOrder(view{ unratedOnly = true, expansion = "all" }, source, none, second))
+    end)
+
+    it("ignores the flag when the caller supplies no predicate", function()
+      assert.same({ 1, 2, 3 }, ns.GridRowOrder(view{ unratedOnly = true }, source, none))
+    end)
+
+    it("applies under PTR preview, unlike wanted only", function()
+      assert.same({ 2 }, ns.GridRowOrder(view{ ptr = true, unratedOnly = true }, source, none, second))
+    end)
+
+    it("ANDs with the wanted gate", function()
+      assert.same({}, ns.GridRowOrder(view{ unratedOnly = true, wantedOnly = true }, source, none, second))
+      assert.same({ 2 }, ns.GridRowOrder(view{ unratedOnly = true, wantedOnly = true }, source, all, second))
+    end)
+
+    it("still honours the expansion filter", function()
+      assert.same({}, ns.GridRowOrder(view{ unratedOnly = true, expansion = 2 }, source, none, second))
+    end)
+
+    it("reports the flag through UnratedOnlyActive", function()
+      assert.is_true(ns.UnratedOnlyActive(view{ unratedOnly = true, ptr = true }))
+      assert.is_false(ns.UnratedOnlyActive(view()))
+    end)
+
+    it("ToggleUnratedOnly flips, refilters, repaints and notifies the host", function()
+      local calls = {}
+      local grid = view()
+      grid._refilter = function() calls[#calls + 1] = "refilter" end
+      grid._syncUnratedBtn = function() calls[#calls + 1] = "sync" end
+      grid.onFilterChanged = function() calls[#calls + 1] = "host" end
+      assert.is_true(ns.ToggleUnratedOnly(grid))
+      assert.same({ "refilter", "sync", "host" }, calls)
+      assert.is_false(ns.ToggleUnratedOnly(grid))
+    end)
+  end)
 
   describe("selection", function()
     it("keeps every row when no filter is set", function()

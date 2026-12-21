@@ -21,6 +21,8 @@ local TableFrame = ui.TableFrame
 ---@class DataView: TableFrame
 ---@field _reverse boolean? sort by expansion newest-first (release 12→1; defaults true; see ToggleOrder)
 ---@field _wantedOnly boolean? show only rows holding a wanted set (non-wanted cells within a shown row still blank; empty → _setEmpty message) — see ToggleWantedOnly
+---@field _unratedOnly boolean? show only rows/cells with no tier yet (ns.ToggleUnratedOnly); applies under PTR preview too
+---@field _syncUnratedBtn fun()? repaints the UNR toggle border
 ---@field _ptr boolean? show the PTR-only "upcoming" sets (ns.PtrSets) instead of live (see SetPtr)
 ---@field _repaintPtr fun(on: boolean)? repaints the PTR toggle border on a programmatic SetPtr (mode swap)
 ---@field _expansion number|string? release filter — a release index, or "all" (see SetExpansion)
@@ -62,6 +64,7 @@ end, {
   headerHeight = 28,
   _reverse = true,   -- default to newest expansion first (release 12→1)
   _wantedOnly = false,
+  _unratedOnly = false,
   _ptr = false,
   _expansion = "all",
   _category = "all",

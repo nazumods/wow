@@ -27,6 +27,8 @@ data\sets_forever.lua
 data\weaponbrowser.lua
 data\weaponsources.lua
 data\weaponsources_ptr.lua
+data\newsets.lua
+data\newlooks.lua
 data\forever.lua
 data\arsenals.lua
 data\weaponsources_forever.lua
@@ -37,6 +39,8 @@ data\setpieces.lua
 data\models.lua
 
 ratings.lua
+unrated.lua
+unratedcommands.lua
 interest.lua
 weapontip.lua
 viewsync.lua

@@ -50,6 +50,11 @@ local function groupWanted(grp)
   return false
 end
 
+---Does the group still hold a set with no tier? Row test for the "unrated only" filter.
+---@param grp table
+---@return boolean
+local function groupUnrated(grp) return ns.GroupHasUnratedSet(ns.db, grp, ns.UnratedScope("set")) end
+
 ---Progress lines for an armour row's name tooltip: how many of the row's class sets are finished, how
 ---many individual appearances are owned across all of them, and how many are flagged wanted.
 ---
@@ -121,7 +126,9 @@ function ns.CollectedRows(self)
   -- is the on-screen row position. Groups filtered out by expansion/category are dropped.
   -- Filter + sort is `ns.GridRowOrder` (GridShared.lua, #770 step 13), shared with the weapons grid
   -- and spec-covered — it is the only part of this file that can silently change which rows appear.
-  local order = ns.GridRowOrder(self, source, groupWanted)
+  local order = ns.GridRowOrder(self, source, groupWanted, groupUnrated)
+  local unratedOnly = ns.UnratedOnlyActive(self)
+  local unratedScope = unratedOnly and ns.UnratedScope("set")
   return lists.map(order, function(srcIdx, dispIdx)
     local grp = source[srcIdx]
     local isPtr = self._ptr
@@ -141,6 +148,8 @@ function ns.CollectedRows(self)
       -- (ns.WantedOnlyActive) — the upcoming list is a few rows and the dropdowns are bypassed there
       -- too, so the star gutting it was the odd one out.
       if ns.WantedOnlyActive(self) and not ns:IsWanted(set.id) then return {} end
+      -- "Unrated only" blanks cells that already have a tier the same way, so a shown row is just what is left to rate.
+      if unratedOnly and not ns.SetNeedsRating(ns.db, set.id, unratedScope, grp.release) then return {} end
       -- Same per-slot source tooltip on every cell, complete or partial — for a
       -- fully-collected set every slot shows green.
       local onEnter = function(cell)
@@ -291,12 +300,14 @@ function DataView:VisibleCounts()
   local sets, cells, green = 0, 0, 0
   local isPtr = self._ptr
   local wantedOnly = ns.WantedOnlyActive(self)   -- never in force under PTR preview
+  local unratedOnly = ns.UnratedOnlyActive(self)
+  local unratedScope = unratedOnly and ns.UnratedScope("set")
   for _, grp in ipairs(isPtr and ns.PtrSets or ns.Sets) do
-    if matches(self, grp) and (not wantedOnly or groupWanted(grp)) then
+    if matches(self, grp) and (not wantedOnly or groupWanted(grp)) and (not unratedOnly or groupUnrated(grp)) then
       sets = sets + 1
       local gsets = ns.db.sets[grp.id]
       for _, set in ipairs(ns.DistinctSets(grp)) do   -- an allClasses (Forever) row counts its set once
-        if set.id and (not wantedOnly or ns:IsWanted(set.id)) then
+        if set.id and (not wantedOnly or ns:IsWanted(set.id)) and (not unratedOnly or ns.SetNeedsRating(ns.db, set.id, unratedScope, grp.release)) then
           local s = gsets and gsets[set.id]
           if isPtr then
             cells = cells + 1

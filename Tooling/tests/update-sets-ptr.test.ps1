@@ -229,6 +229,33 @@ foreach ($hdr in 'TransmogSet PTR delta', 'weapon PTR delta') {
   if ($line.Count -eq 1) { Test-Contains "header template ($hdr): names the product" $line[0] '[$ptrProduct]' }
 }
 
+# D6: the "new in this patch" id files (Write-NewIdsFile). Generation needs real CSVs, so the function is
+# lifted out of the script text and run on its own: union within a patch, replace on a newer patch, and
+# leave the file alone when the delta is empty (what keeps the ids after the preview is cleared).
+$fnMatch = [regex]::Match($scriptText, '(?s)function Write-NewIdsFile.*?\n}\n')
+Test-Case 'new-ids: function found in the script' $true $fnMatch.Success
+if ($fnMatch.Success) {
+  Invoke-Expression $fnMatch.Value
+  $nid = Join-Path ([System.IO.Path]::GetTempPath()) "new-ids-$([guid]::NewGuid().ToString('N')).lua"
+  $ids = { param($p) @([regex]::Matches([System.IO.File]::ReadAllText($p), '\[(\d+)\] = true') | ForEach-Object { [int]$_.Groups[1].Value }) -join ',' }
+  try {
+    $null = Write-NewIdsFile $nid 'NewSetIds' 'TransmogSet PTR' ([int[]](5, 3)) '12.2.0.71569' 6>&1
+    Test-Case 'new-ids: first write, sorted' '3,5' (& $ids $nid)
+    $null = Write-NewIdsFile $nid 'NewSetIds' 'TransmogSet PTR' ([int[]](5, 9)) '12.2.0.71700' 6>&1
+    Test-Case 'new-ids: later build of the same patch is unioned' '3,5,9' (& $ids $nid)
+    $before = [System.IO.File]::ReadAllText($nid)
+    $null = Write-NewIdsFile $nid 'NewSetIds' 'TransmogSet PTR' ([int[]]@()) '12.2.0.71700' 6>&1
+    Test-Case 'new-ids: an empty delta leaves the file untouched' $before ([System.IO.File]::ReadAllText($nid))
+    $null = Write-NewIdsFile $nid 'NewSetIds' 'TransmogSet PTR' ([int[]](7)) '12.2.5.100' 6>&1
+    Test-Case 'new-ids: a newer patch replaces' '7' (& $ids $nid)
+    Test-Contains 'new-ids: stamped with the patch' ([System.IO.File]::ReadAllText($nid)) 'patch = "12.2.5"'
+    Test-Contains 'new-ids: names the field' ([System.IO.File]::ReadAllText($nid)) 'ns.NewSetIds = {'
+    $stamp = [System.IO.File]::ReadAllText($nid)
+    $null = Write-NewIdsFile $nid 'NewSetIds' 'TransmogSet PTR' ([int[]](7)) '12.2.5.100' 6>&1
+    Test-Case 'new-ids: an unchanged re-run is no diff' $stamp ([System.IO.File]::ReadAllText($nid))
+  } finally { Remove-Item -LiteralPath $nid -ErrorAction SilentlyContinue }
+}
+
 if ($script:Failures -gt 0) {
   Write-Output "FAILED: $($script:Failures) case(s)"
   exit 1

@@ -413,6 +413,8 @@ and how many of the game's set slots are used.
 | `/collected scan` | Rebuild collection data from the game's transmog APIs |
 | `/collected refresh` | Redraw the open window's grids without rescanning — use it if the grid ever appears with its text missing |
 | `/collected wanted` | List the sets you've flagged as wanted |
+| **UNR** filter button | In both grids' filter strip: show only rows (and cells) that are new in the latest patch and not yet rated (same meaning as the command), PTR preview included. Rate a cell as usual (Shift-click / dressing room) and it drops out of the view |
+| `/collected unrated [all]` | List sets and weapon looks of the current expansion you haven't rated yet ("new" = the ids the latest PTR delta added, from `data/newsets.lua` / `data/newlooks.lua`; until those exist, everything in the current expansion, and the header says so. First 25 rows; `all` lists every row; PTR-only rows tagged upcoming). `/collected unrated rate <set\|weapon> <id> <S\|A\|B\|C\|F>` gives **every** still-unrated item in that row the tier and reports the count; `/collected unrated undo` reverts the latest bulk rating (this session only) |
 | `/collected outfit export` | Copy the previewed look as a shareable `/customset` string |
 | `/collected outfit post` | Put the previewed look in your chat box as a clickable link |
 | `/collected outfit import <string>` | Dress the preview from a `/customset` string or a shift-clicked link |
