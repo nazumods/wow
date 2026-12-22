@@ -127,7 +127,8 @@ describe("ShadowsOfUI-Ilvl UpdateButton", function()
     assert.equals("C2", button.soiTrack.text)
     assert.is_true(button.soiTrack.shown)
     st.upgrade = nil
-    ns.UpdateButton(button, item(100, { ilvl = 515, sync = true }))
+    -- a different item (so a different link): TrackFromLink remembers the answer per link (#1084)
+    ns.UpdateButton(button, item(101, { ilvl = 515, sync = true }))
     assert.is_false(button.soiTrack.shown)
   end)
 

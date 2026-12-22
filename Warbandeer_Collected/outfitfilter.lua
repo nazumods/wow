@@ -33,15 +33,6 @@ local ns = select(2, ...)
 -- and a real stored value. `ns.OutfitArmorType` (outfit.lua) is what produces the stored one.
 local ANY = "Any"
 
--- Trim, so an all-whitespace search term reads as no search at all. The store's own copy of this
--- (outfitlibrary.lua) is what a saved NAME goes through; duplicated rather than exported because
--- one line of pattern is cheaper than API neither file would otherwise have.
----@param s string
----@return string
-local function clean(s)
-  return s:match("^%s*(.-)%s*$")
-end
-
 ---@param entry LibraryOutfit
 ---@param wanted string?
 ---@return boolean
@@ -81,7 +72,7 @@ end
 ---@return LibraryOutfit[]
 function ns.FilterOutfits(outfits, filter)
   filter = filter or {}
-  local needle = filter.search and clean(filter.search):lower()
+  local needle = filter.search and ns.Trim(filter.search):lower()
   if needle == "" then needle = nil end
   local out = {}
   for _, o in ipairs(outfits or {}) do

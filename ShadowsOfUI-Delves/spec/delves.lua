@@ -1,6 +1,7 @@
 -- Loads the REAL ShadowsOfUI-Delves core.lua + tooltip.lua against a scriptable fake client so the delve
 -- entrance-pin tooltip (average completion time, average XP and XP/hr) can be driven out of game.
--- `state` is the fake client: `maxLevel`, `maxXP`, `stats` (what ns.api:GetDelveStats returns), `me`, `shift`.
+-- `state` is the fake client: `maxLevel`, `maxXP`, `stats` (what ns.api:GetDelveStats returns), `me`, `shift`,
+-- `now` (GetTime) and `statCalls` (how many times GetDelveStats was asked).
 -- `state.hover(poiName)` fires the hooked DelveEntrancePinMixin.OnMouseEnter on a delve pin and returns the
 -- lines GameTooltip received. Path is relative to the AddOns root, where busted runs.
 local M = {}
@@ -8,7 +9,7 @@ local M = {}
 ---@param init { maxLevel: boolean?, maxXP: number?, stats: table[]?, me: string? }?
 ---@return table ns, table state
 function M.load(init)
-  local state = { maxLevel = false, maxXP = 100000, stats = nil, me = "Me", shift = false, lines = {}, shows = 0 }
+  local state = { maxLevel = false, maxXP = 100000, stats = nil, me = "Me", shift = false, lines = {}, shows = 0, now = 0, statCalls = 0 }
   for k, v in pairs(init or {}) do state[k] = v end
 
   local wrap = { WrapTextInColorCode = function(_, t) return t end }
@@ -16,6 +17,7 @@ function M.load(init)
   _G.CreateColor = function() return wrap end
   _G.AbbreviateNumbers = function(n) return tostring(n) end
   _G.BreakUpLargeNumbers = function(n) return tostring(n) end
+  _G.GetTime = function() return state.now end
   _G.IsShiftKeyDown = function() return state.shift end
   _G.SlashCmdList = {}
   _G.GameTooltip = {
@@ -43,7 +45,7 @@ function M.load(init)
       GetMaxXP = function() return state.maxXP end,
     } },
     api = {
-      GetDelveStats = function() return state.stats end,
+      GetDelveStats = function() state.statCalls = state.statCalls + 1 return state.stats end,
       GetCurrentCharacter = function() return state.me end,
     },
   }

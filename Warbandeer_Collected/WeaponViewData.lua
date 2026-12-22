@@ -81,6 +81,11 @@ local function groupWeaponWanted(grp)
   return false
 end
 
+---Does the source still drop a look with no tier? Row test for the "unrated only" filter.
+---@param grp table
+---@return boolean
+local function groupWeaponUnrated(grp) return ns.GroupHasUnratedWeapon(ns.db, grp, ns.UnratedScope("weapon")) end
+
 ---Progress lines for a weapon row's name tooltip — the armour `ns.SetGroupInfo` counterpart, over what
 ---a SOURCE drops rather than what a set contains: how many weapon types it covers, how many of its
 ---individual looks are owned, and how many are flagged wanted.
@@ -134,8 +139,10 @@ function ns.WeaponRows(self)
   local usable = ns.WeaponUsableTypes()   -- greying hint: types this class can't wield are muted
   local GREYED = {0.42, 0.42, 0.45, 1}    -- one shared muted colour for every unusable-type cell
   local wantedOnly = ns.WantedOnlyActive(self)   -- never in force under PTR preview
+  local unratedOnly = ns.UnratedOnlyActive(self)
+  local unratedScope = unratedOnly and ns.UnratedScope("weapon")
   -- Filter + sort is `ns.GridRowOrder` (GridShared.lua, #770 step 13), shared with the armour grid.
-  local order = ns.GridRowOrder(self, source, groupWeaponWanted)
+  local order = ns.GridRowOrder(self, source, groupWeaponWanted, groupWeaponUnrated)
   -- Where the shared hover panel sits: above the cell, unless the host overrides (#856). Identical to
   -- the armour grid's rule in DataViewData — Warbandeer's embedded view passes `ns.InfoTipPosition`,
   -- which flips the tip to whichever side of the cell has room.
@@ -152,7 +159,8 @@ function ns.WeaponRows(self)
       -- A type this source has no weapon of → blank cell. "Wanted only" blanks the same way (no
       -- content, click or marks) for a bucket holding nothing flagged, so a shown row reads as the
       -- weapon types you're actually after from that source.
-      if not visuals or (wantedOnly and not ns:WeaponCellWanted(visuals)) then
+      if not visuals or (wantedOnly and not ns:WeaponCellWanted(visuals))
+         or (unratedOnly and not ns.WeaponCellUnrated(ns.db, visuals, unratedScope, grp.release)) then
         r[ci] = {}
       elseif ptr then
         -- PTR PREVIEW: on a PTR client (where these are live) show how many UPCOMING appearances of
@@ -279,13 +287,16 @@ function ns.WeaponVisibleCounts(self)
   local ptr = self._ptr
   local cmap = (not ptr) and ns:WeaponCollectedMap() or nil
   local wantedOnly = ns.WantedOnlyActive(self)   -- never in force under PTR preview
+  local unratedOnly = ns.UnratedOnlyActive(self)
+  local unratedScope = unratedOnly and ns.UnratedScope("weapon")
   local sources, apps, coll = 0, 0, 0
   for _, grp in ipairs(ptr and ns.WeaponPtrSources or ns.WeaponSources) do
-    if matches(self, grp) and (not wantedOnly or groupWeaponWanted(grp)) then
+    if matches(self, grp) and (not wantedOnly or groupWeaponWanted(grp)) and (not unratedOnly or groupWeaponUnrated(grp)) then
       sources = sources + 1
       for _, t in ipairs(ns.WeaponTypeOrder) do
         local visuals = grp.types[t]
-        if visuals and (not wantedOnly or ns:WeaponCellWanted(visuals)) then
+        if visuals and (not wantedOnly or ns:WeaponCellWanted(visuals))
+           and (not unratedOnly or ns.WeaponCellUnrated(ns.db, visuals, unratedScope, grp.release)) then
           for _, v in ipairs(visuals) do
             apps = apps + 1
             if cmap and cmap[v] then coll = coll + 1 end

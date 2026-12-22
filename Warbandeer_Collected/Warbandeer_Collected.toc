@@ -2,7 +2,7 @@
 ## Category: Warband
 ## Title: Collected
 ## Author: Nazuraki
-## Version: 12.1.7-r5
+## Version: 12.1.7-r6
 ## IconTexture: Interface\Icons\inv_10_tailoring2_banner_green
 ## SavedVariables: WarbandeerCollectedDB
 ## AddonCompartmentFunc: WarbandeerCollected_OnAddonCompartmentClick
@@ -27,6 +27,8 @@ data\sets_forever.lua
 data\weaponbrowser.lua
 data\weaponsources.lua
 data\weaponsources_ptr.lua
+data\newsets.lua
+data\newlooks.lua
 data\forever.lua
 data\arsenals.lua
 data\weaponsources_forever.lua
@@ -37,6 +39,8 @@ data\setpieces.lua
 data\models.lua
 
 ratings.lua
+unrated.lua
+unratedcommands.lua
 interest.lua
 weapontip.lua
 viewsync.lua

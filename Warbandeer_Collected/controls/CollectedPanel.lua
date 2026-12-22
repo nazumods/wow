@@ -274,7 +274,7 @@ function CollectedPanel:_registerListeners()
     for _, grid in ipairs(self:Grids()) do
       local affected, only = grid:_ratingScope(setId, visualID)
       if affected then
-        if grid._wantedOnly then grid:_refilter() else grid:_refreshMarks(only) end
+        if grid._wantedOnly or grid._unratedOnly then grid:_refilter() else grid:_refreshMarks(only) end
       end
     end
     -- Counter + tally only. The loop above already brought every affected grid up to date, and a

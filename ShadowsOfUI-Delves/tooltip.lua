@@ -8,6 +8,21 @@ local MUTED = GRAY_FONT_COLOR
 local DETAIL = WHITE_FONT_COLOR -- the run-count / [%] / XP-hr detail text
 local VALUE = CreateColor(0.78, 0.44, 1.0) -- bright violet accent for the data value (a brighter take on epic purple, pops on the dark tooltip)
 
+-- GetDelveStats walks every tracked character, and the pin tooltip re-runs this about every 0.2s while
+-- hovered (#1084). Keep the last answer for a second: long enough to cover a hover, short enough that a
+-- run finishing is picked up on the next look.
+local STATS_TTL = 1
+local statsKey, statsAt, statsVal
+local function delveStats(poiName)
+  local tier = ns.AssumedTier()
+  local key = poiName .. "\031" .. tostring(tier)
+  local now = GetTime()
+  if key ~= statsKey or not statsAt or now - statsAt >= STATS_TTL then
+    statsKey, statsAt, statsVal = key, now, ns.api:GetDelveStats(poiName, tier)
+  end
+  return statsVal
+end
+
 -- Append the current character's average completion time for `poiName` to a tooltip (or a muted
 -- "no runs" hint for a delve we haven't timed), plus an average-XP line for leveling characters.
 -- Returns false when there's nothing to show.
@@ -16,7 +31,7 @@ local VALUE = CreateColor(0.78, 0.44, 1.0) -- bright violet accent for the data 
 ---@return boolean appended
 local function appendDelveTime(tooltip, poiName)
   if not poiName then return false end
-  local stats = ns.api:GetDelveStats(poiName, ns.AssumedTier())
+  local stats = delveStats(poiName)
   local me = ns.api:GetCurrentCharacter()
   local mine
   if stats then
