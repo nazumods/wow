@@ -2,6 +2,7 @@
 local ns = select(2, ...)
 
 local GetItemUpgradeInfo  = C_Item.GetItemUpgradeInfo
+local IsItemDataCachedByID = C_Item.IsItemDataCachedByID
 local GetItemInfoInstant  = C_Item.GetItemInfoInstant
 local GetItemQualityColor = C_Item.GetItemQualityColor
 
@@ -48,16 +49,36 @@ end
 local InsetPositions = ns.BuildInsetPositions(ns.flavor and ns.flavor.isForever)
 ns.InsetPositions = InsetPositions
 
+local trackMemo, trackMemoSize = {}, 0
+local TRACK_MEMO_MAX = 1024
+
 -- Compact upgrade-track code (e.g. "C2" = Champion 2, "H6" = Hero 6) from a full
 -- item hyperlink, or nil for non-upgradeable gear. GetItemUpgradeInfo accepts
 -- only a hyperlink — passing an ItemLocation errors.
 ---@param link string? full item hyperlink
 ---@return string? track
 function ns.TrackFromLink(link)
-    local up = link and GetItemUpgradeInfo(link)
+    if not link then return end
+    -- Bag redraws ask for every slot's track again and again (#1084); a link fixes its upgrade info,
+    -- so remember the answer (false = "not upgradeable", worth keeping too). Bounded so a long
+    -- session of looted gear can't grow it without limit.
+    local hit = trackMemo[link]
+    if hit ~= nil then return hit or nil end
+    local up = GetItemUpgradeInfo(link)
+    local track
     if up and up.trackString and up.currentLevel and up.currentLevel > 0 then
-        return (up.trackString:match("^[%z\1-\127\194-\244][\128-\191]*") or "") .. up.currentLevel
+        track = (up.trackString:match("^[%z\1-\127\194-\244][\128-\191]*") or "") .. up.currentLevel
     end
+    -- A "no track" answer is only trustworthy once the item's data is loaded; a link seen before that
+    -- (Baganator hands us links ahead of any ContinueOnItemLoad) would otherwise stay "not upgradeable".
+    if not track then
+        local id = tonumber(link:match("item:(%d+)"))
+        if not (id and IsItemDataCachedByID and IsItemDataCachedByID(id)) then return end
+    end
+    if trackMemoSize >= TRACK_MEMO_MAX then trackMemo, trackMemoSize = {}, 0 end
+    trackMemo[link] = track or false
+    trackMemoSize = trackMemoSize + 1
+    return track
 end
 
 -- Gear we tag: a weapon or armor piece at or above the minimum-quality setting.

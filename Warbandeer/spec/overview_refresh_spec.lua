@@ -92,7 +92,7 @@ describe("Overview live refresh", function()
     local state, made, bags
 
     local function load()
-      state = { reward = true, ids = { 1, 2 } }
+      state = { reward = true, ids = { 1, 2 }, cur = 1500, threshold = 1000, paragon = true }
       made, bags = {}, {}
       local LabeledBar = {
         new = function(_, o)
@@ -118,9 +118,9 @@ describe("Overview live refresh", function()
           },
           C_Reputation = {
             GetFactionDataByID = function() end,
-            IsFactionParagon = function() return true end,
+            IsFactionParagon = function() return state.paragon end,
             GetFactionParagonInfo = function(id)
-              return 1500, 1000, 0, state.reward and id == 1
+              return state.cur, state.threshold, 0, state.reward and id == 1
             end,
           },
           C_GossipInfo = { GetFriendshipReputation = function() end, GetFriendshipReputationRanks = function() end },
@@ -159,6 +159,52 @@ describe("Overview live refresh", function()
       assert.equals(1, view.rewardCount)
       assert.is_true(bags[1].shown)
       assert.equals(1, #bags)                       -- the same bag, re-shown
+    end)
+
+    -- paragonInfo (#1101): what a maxed faction's bar shows, via the row each bar is handed.
+    describe("paragon progress", function()
+      local function rowOf(setup)
+        local FactionBars, view = load()
+        setup()
+        FactionBars.Refresh(view)
+        return made[1].opts
+      end
+
+      it("shows progress within the current paragon cycle, numbers on hover", function()
+        local row = rowOf(function() state.cur, state.reward = 2500, false end)
+        assert.equals("paragon", row.value)
+        assert.equals("500 / 1000", row.hoverValue)
+        assert.equals(0.5, row.pct)
+        assert.same(COLORS.green, row.valueColor)
+      end)
+
+      it("reads a claimable chest at an exact multiple as a full bar, not an empty one", function()
+        local row = rowOf(function() state.cur, state.reward = 2000, true end)
+        assert.equals("claim", row.value)
+        assert.equals("1000 / 1000", row.hoverValue)
+        assert.equals(1, row.pct)
+        assert.same(COLORS.gold, row.valueColor)   -- a claimable chest is gold, not green
+      end)
+
+      it("reads an exact multiple with no chest waiting as an empty cycle", function()
+        local row = rowOf(function() state.cur, state.reward = 2000, false end)
+        assert.equals("paragon", row.value)
+        assert.equals("0 / 1000", row.hoverValue)
+        assert.equals(0, row.pct)
+      end)
+
+      it("is 'complete' for a maxed faction with no paragon", function()
+        local row = rowOf(function() state.paragon = false end)
+        assert.equals("complete", row.value)
+        assert.equals(1, row.pct)
+        assert.is_nil(row.hoverValue)
+      end)
+
+      it("is 'complete' when paragon reports no usable threshold", function()
+        local row = rowOf(function() state.threshold = 0 end)
+        assert.equals("complete", row.value)
+        assert.equals(1, row.pct)
+      end)
     end)
 
     it("hides surplus pooled bars when factions disappear and grows when they return", function()
