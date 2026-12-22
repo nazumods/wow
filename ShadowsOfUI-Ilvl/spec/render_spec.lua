@@ -2,7 +2,7 @@
 -- upgrade-info answer is per test) and ns carries the flavor flag the real addon gets
 -- from LibNAddOn. Path is relative to the AddOns root.
 local function load(isForever, upgradeInfo)
-  local calls = { upgrade = 0 }
+  local calls = { upgrade = 0, cached = true }
   local env = {
     C_Item = {
       GetItemUpgradeInfo = function(link)
@@ -10,6 +10,7 @@ local function load(isForever, upgradeInfo)
         calls.lastLink = link
         return upgradeInfo
       end,
+      IsItemDataCachedByID = function() return calls.cached end,
       GetItemInfoInstant = function() end,
       GetItemQualityColor = function() return 1, 1, 1 end,
     },
@@ -64,6 +65,46 @@ describe("ShadowsOfUI-Ilvl TrackFromLink", function()
   it("TrackFromLink: Champion level 2 -> \"C2\"", function()
     local ns = load(false, { trackString = "Champion", currentLevel = 2 })
     assert.equals("C2", ns.TrackFromLink("|Hitem:1|h[x]|h"))
+  end)
+
+  it("TrackFromLink: asks the client once per link, remembering upgradeable and non-upgradeable gear (#1084)", function()
+    local ns, calls = load(true, { trackString = "Champion", currentLevel = 2 })
+    assert.equals("C2", ns.TrackFromLink("|Hitem:1|h[x]|h"))
+    assert.equals("C2", ns.TrackFromLink("|Hitem:1|h[x]|h"))
+    assert.equals(1, calls.upgrade)
+    assert.equals("C2", ns.TrackFromLink("|Hitem:2|h[y]|h"))
+    assert.equals(2, calls.upgrade)
+
+    local ns2, calls2 = load(true, nil)
+    assert.is_nil(ns2.TrackFromLink("|Hitem:1|h[x]|h"))
+    assert.is_nil(ns2.TrackFromLink("|Hitem:1|h[x]|h"))
+    assert.equals(1, calls2.upgrade)
+  end)
+
+  it("TrackFromLink: does not remember 'no track' while the item's data is not loaded yet (#1084)", function()
+    local ns, calls = load(true, nil)
+    calls.cached = false
+    assert.is_nil(ns.TrackFromLink("|Hitem:1|h[x]|h"))
+    assert.is_nil(ns.TrackFromLink("|Hitem:1|h[x]|h"))
+    assert.equals(2, calls.upgrade)
+    calls.cached = true
+    assert.is_nil(ns.TrackFromLink("|Hitem:1|h[x]|h"))
+    assert.is_nil(ns.TrackFromLink("|Hitem:1|h[x]|h"))
+    assert.equals(3, calls.upgrade)
+  end)
+
+  it("TrackFromLink: the memo is bounded at 1024 links and keeps answering correctly past it (#1084)", function()
+    local ns, calls = load(true, { trackString = "Champion", currentLevel = 2 })
+    for i = 1, 1024 do ns.TrackFromLink("|Hitem:" .. i .. "|h[x]|h") end
+    assert.equals(1024, calls.upgrade)
+    assert.equals("C2", ns.TrackFromLink("|Hitem:1|h[x]|h"))
+    assert.equals(1024, calls.upgrade) -- still remembered
+    assert.equals("C2", ns.TrackFromLink("|Hitem:1025|h[x]|h")) -- 1025th link: memo is reset
+    assert.equals(1025, calls.upgrade)
+    assert.equals("C2", ns.TrackFromLink("|Hitem:1|h[x]|h")) -- old entry is gone, asked again
+    assert.equals(1026, calls.upgrade)
+    assert.equals("C2", ns.TrackFromLink("|Hitem:1|h[x]|h"))
+    assert.equals(1026, calls.upgrade)
   end)
 
   it("TrackFromLink: nil link -> nil, GetItemUpgradeInfo not called", function()

@@ -54,6 +54,30 @@ describe("ShadowsOfUI-Delves entrance tooltip", function()
     end)
   end)
 
+  describe("stats memo (#1084)", function()
+    it("asks for the stats once across the repeated tooltip ticks of one hover", function()
+      local _, st = delves.load({ maxLevel = true, stats = { mine() } })
+      for tick = 0, 4 do st.now = tick * 0.2; st.hover("The Dread Pit") end
+      assert.equals(1, st.statCalls)
+    end)
+
+    it("asks again once the memo is a second old, so a finished run shows up", function()
+      local _, st = delves.load({ maxLevel = true, stats = { mine() } })
+      st.hover("The Dread Pit")
+      st.now = 1.5
+      st.stats = { mine({ count = 4 }) }
+      assert.is_truthy(st.hover("The Dread Pit")[1]:find("4 runs", 1, true))
+      assert.equals(2, st.statCalls)
+    end)
+
+    it("does not reuse one delve's stats for another", function()
+      local _, st = delves.load({ maxLevel = true, stats = { mine() } })
+      st.hover("The Dread Pit")
+      st.hover("Fungal Folly")
+      assert.equals(2, st.statCalls)
+    end)
+  end)
+
   describe("leveling XP and XP/hr", function()
     it("shows average XP, share of a level, and XP/hr (avg XP / avg time)", function()
       local _, st = delves.load({ stats = { mine({ avgXp = 30000, avg = 600 }) } })
