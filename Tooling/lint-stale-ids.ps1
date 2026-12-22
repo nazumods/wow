@@ -66,6 +66,7 @@ param(
   [string]$CacheDir
 )
 $ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
 $repo = Split-Path $PSScriptRoot -Parent
 
 # arsenals.lua lists each arsenal's appearances in a multi-id `visuals = { N, N, ... }` block, so
@@ -155,12 +156,14 @@ if (-not $Build) {
     # /latest is the newest build of the PRODUCT, which for a shared bucket (wow_classic_beta) is not
     # necessarily the family asked for -- so take the newest-by-date build within the family instead.
     $all = (Invoke-WebRequest -Uri 'https://wago.tools/api/builds' -Headers $wagoHeaders -UseBasicParsing).Content | ConvertFrom-Json
-    if (-not $all.$Product) { throw "wago.tools has no builds for product '$Product'." }
+    if (-not $all.PSObject.Properties[$Product]) { throw "wago.tools has no builds for product '$Product'." }
     $family = @($all.$Product | Where-Object { $_.version.StartsWith($VersionPrefix, [System.StringComparison]::Ordinal) })
     if ($family.Count -eq 0) { throw "wago.tools has no '$Product' build whose version starts with '$VersionPrefix'." }
     $Build = ($family | Sort-Object { [datetime]$_.created_at } -Descending | Select-Object -First 1).version
   } else {
-    $Build = ((Invoke-WebRequest -Uri "https://wago.tools/api/builds/$Product/latest" -Headers $wagoHeaders -UseBasicParsing).Content | ConvertFrom-Json).version
+    $latest = (Invoke-WebRequest -Uri "https://wago.tools/api/builds/$Product/latest" -Headers $wagoHeaders -UseBasicParsing).Content | ConvertFrom-Json
+    if (-not $latest -or -not $latest.PSObject.Properties['version']) { throw "wago.tools has no latest build for product '$Product'." }   # strict mode: no 'version' on an unknown product
+    $Build = $latest.version
   }
 }
 if ($CacheDir -and -not (Test-Path $CacheDir)) { New-Item -ItemType Directory -Path $CacheDir | Out-Null }
@@ -183,7 +186,8 @@ function Get-Csv([string]$table) {
       # wago answers a table this build does not have with HTTP 400 {"errors":"Table not found."} (Forever's
       # 1.60.1 builds lack TransmogIllusion and GlyphProperties, #954): $null tells the caller to skip the rule.
       # Any other failure (a 5xx, a timeout, no network) still stops the run.
-      $status = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { 0 }
+      $response = $_.Exception.PSObject.Properties['Response']   # absent on a non-HTTP failure (no network, a timeout)
+      $status = if ($response -and $response.Value) { [int]$response.Value.StatusCode } else { 0 }
       if ($status -eq 400 -and "$($_.ErrorDetails.Message)" -match '"errors"\s*:\s*"Table not found') {
         $csvCache[$table] = $null
         return $null
@@ -233,7 +237,7 @@ foreach ($r in $rules) {
     $t = Get-Content -Raw (Join-Path $repo $r.file)
     $srcCache[$r.file] = [regex]::Replace($t, '--[^\r\n]*', '')   # strip Lua line comments first
   }
-  $ids = if ($r.extract) { & $r.extract $srcCache[$r.file] }
+  $ids = if ($r['extract']) { & $r['extract'] $srcCache[$r.file] }
          else { [regex]::Matches($srcCache[$r.file], $r.rx) | ForEach-Object { [int]$_.Groups[1].Value } }
   $ids = @($ids | Sort-Object -Unique)
   if ($ids.Count -eq 0) {

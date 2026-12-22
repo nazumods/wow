@@ -128,6 +128,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
 # Identify ourselves to wago.tools on every request (same UA as Tooling/lint-stale-ids.ps1), so the
 # suite's automated traffic is attributable rather than an anonymous client. One default covers every
 # Invoke-WebRequest below — the per-mode CSV helpers and the /api/builds lookups alike.
@@ -140,6 +141,12 @@ function Get-WagoCsv([string]$table, [string]$build) {
   $url = "https://wago.tools/db2/$table/csv?build=$build"
   Write-Host "Fetching $url" -ForegroundColor Cyan
   (Invoke-WebRequest -Uri $url -UseBasicParsing -ErrorAction Stop).Content | ConvertFrom-Csv
+}
+# Column names of a parsed CSV; empty for a header-only table, so a missing-column check reports the
+# column (strict mode throws on `$rows[0]` of an empty result instead).
+function Get-CsvColumns($rows) {
+  $first = $rows | Select-Object -First 1
+  if ($first) { $first.PSObject.Properties.Name } else { @() }
 }
 # Escape a value for a double-quoted Lua string literal.
 function LuaEsc([string]$s) { $s.Replace('\', '\\').Replace('"', '\"') }
@@ -302,7 +309,7 @@ function Resolve-PtrSource($Builds, [string]$LiveBuild, [string]$PtrBuild) {
 
   if ($PtrBuild) {
     foreach ($p in $listed.Keys) {
-      $hit = @($listed[$p] | Where-Object { $_.version -eq $PtrBuild })[0]
+      $hit = $listed[$p] | Where-Object { $_.version -eq $PtrBuild } | Select-Object -First 1
       if ($hit) { return [pscustomobject]@{ Version = $PtrBuild; Product = $p; Date = (DayOf $hit); Heads = $summary } }
     }
     return [pscustomobject]@{ Version = $PtrBuild; Product = 'unlisted'; Date = ''; Heads = $summary }
@@ -406,7 +413,7 @@ if ($AuditCoverage) {
   $grpRows = Get-WagoCsv 'TransmogSetGroup' $Build
   $indRows = Get-WagoCsv 'ItemNameDescription' $Build
   foreach ($col in @('ID', 'ClassMask', 'TransmogSetGroupID', 'ItemNameDescriptionID', 'ExpansionID')) {
-    if ($col -notin $tsRows[0].PSObject.Properties.Name) { throw "TransmogSet CSV missing '$col' — aborting." }
+    if ($col -notin (Get-CsvColumns $tsRows)) { throw "TransmogSet CSV missing '$col' — aborting." }
   }
   if ($tsRows.Count -lt $MinRows) { throw "TransmogSet returned $($tsRows.Count) rows (< $MinRows) — incomplete download, aborting." }
 
@@ -434,7 +441,7 @@ if ($AuditCoverage) {
     if ($curated.ContainsKey($gid)) { continue }
     if ($excl.ContainsKey($gid)) { continue }   # deliberately excluded (excludes.txt)
     $g = $grp[$gid]
-    $labels = @($g.labels) | Sort-Object
+    $labels = @(@($g.labels) | Sort-Object)   # @() so a 0- or 1-label group stays an array: .Count throws on $null or a string under strict mode
     $unc += [pscustomobject]@{
       id = $gid; name = $g.name; exp = $g.exp; release = (ExpName $g.exp)
       sets = $g.sets; labels = $labels; category = (Get-CoverageCategory $g.name $labels)
@@ -455,14 +462,14 @@ if ($AuditCoverage) {
   $L.Add('')
   $L.Add('| Category | Groups |')
   $L.Add('| --- | ---: |')
-  foreach ($c in $catOrder) { $n = ($unc | Where-Object { $_.category -eq $c }).Count; if ($n) { $L.Add("| $c | $n |") } }
+  foreach ($c in $catOrder) { $n = @($unc | Where-Object { $_.category -eq $c }).Count; if ($n) { $L.Add("| $c | $n |") } }
   $L.Add('')
   $L.Add('## By expansion')
   $L.Add('')
   $L.Add('| Expansion | Groups |')
   $L.Add('| --- | ---: |')
   foreach ($e in ($unc | Select-Object -ExpandProperty exp -Unique | Sort-Object -Descending)) {
-    $L.Add("| $(ExpName $e) | $(($unc | Where-Object { $_.exp -eq $e }).Count) |")
+    $L.Add("| $(ExpName $e) | $(@($unc | Where-Object { $_.exp -eq $e }).Count) |")
   }
   $L.Add('')
   $L.Add('## Groups by category')
@@ -523,7 +530,7 @@ if ($SeedShells) {
   $grpRows = Get-WagoCsv 'TransmogSetGroup' $Build
   $indRows = Get-WagoCsv 'ItemNameDescription' $Build
   foreach ($col in @('ID', 'ClassMask', 'TransmogSetGroupID', 'ItemNameDescriptionID', 'ExpansionID')) {
-    if ($col -notin $tsRows[0].PSObject.Properties.Name) { throw "TransmogSet CSV missing '$col' — aborting." }
+    if ($col -notin (Get-CsvColumns $tsRows)) { throw "TransmogSet CSV missing '$col' — aborting." }
   }
   if ($tsRows.Count -lt $MinRows) { throw "TransmogSet returned $($tsRows.Count) rows (< $MinRows) — incomplete download, aborting." }
 
@@ -601,7 +608,7 @@ if ($SeedShells) {
     $g = $grp[$gid]
     $name = $g.name
     $release = $g.exp + 1
-    $labels = @($g.labels) | Sort-Object
+    $labels = @(@($g.labels) | Sort-Object)   # @() so a 0- or 1-label group stays an array: .Count throws on $null or a string under strict mode
     $cat = Get-CoverageCategory $name $labels
     $tok = Tok $cat
 
@@ -924,12 +931,12 @@ if ($Expand) {
   $grpRows = Get-WagoCsv 'TransmogSetGroup' $Build
   $indRows = Get-WagoCsv 'ItemNameDescription' $Build
   foreach ($col in @('ID', 'Name_lang', 'ClassMask', 'TransmogSetGroupID', 'ItemNameDescriptionID', 'ExpansionID')) {
-    if ($col -notin $tsRows[0].PSObject.Properties.Name) { throw "TransmogSet CSV missing '$col' — aborting." }
+    if ($col -notin (Get-CsvColumns $tsRows)) { throw "TransmogSet CSV missing '$col' — aborting." }
   }
   # The label columns too: a renamed `Description_lang` / `Name_lang` would otherwise blank every
   # label (collapsing variants, dropping labelled rows) or name rows " (Dungeon)" and still exit 0.
-  if (-not $indRows -or 'Description_lang' -notin $indRows[0].PSObject.Properties.Name) { throw "ItemNameDescription CSV missing 'Description_lang' — aborting." }
-  if (-not $grpRows -or 'Name_lang' -notin $grpRows[0].PSObject.Properties.Name) { throw "TransmogSetGroup CSV missing 'Name_lang' — aborting." }
+  if (-not $indRows -or 'Description_lang' -notin (Get-CsvColumns $indRows)) { throw "ItemNameDescription CSV missing 'Description_lang' — aborting." }
+  if (-not $grpRows -or 'Name_lang' -notin (Get-CsvColumns $grpRows)) { throw "TransmogSetGroup CSV missing 'Name_lang' — aborting." }
   if ($tsRows.Count -lt $MinRows) { throw "TransmogSet returned $($tsRows.Count) rows (< $MinRows) — incomplete download, aborting." }
 
   $grpName = @{}; foreach ($g in $grpRows) { $grpName[[int]$g.ID] = ([string]$g.Name_lang).Trim() }
@@ -1290,7 +1297,7 @@ if ($Forever -and -not $Weapons) {   # -Weapons -Forever is the weapon mode furt
   }
 
   $builds = (Invoke-WebRequest -Uri 'https://wago.tools/api/builds' -UseBasicParsing -ErrorAction Stop).Content | ConvertFrom-Json
-  $list = @($builds.$Product | Where-Object { $_ -and $_.version })
+  $list = @($builds.PSObject.Properties[$Product]?.Value | Where-Object { $_ -and $_.version })   # a product wago does not list: no property under strict mode
   if ($list.Count -eq 0) { throw "wago.tools has no builds for product '$Product'." }
   $match = Select-WagoBuild $list $Build $VersionPrefix $Product
   $Build = [string]$match.version
@@ -1300,7 +1307,7 @@ if ($Forever -and -not $Weapons) {   # -Weapons -Forever is the weapon mode furt
   $tsRows = @(Get-WagoCsv 'TransmogSet' $Build)
   if ($tsRows.Count -eq 0) { throw "TransmogSet returned 0 rows for build $Build -- aborting; $ForeverFile left untouched." }
   foreach ($col in @('ID', 'Name_lang', 'ClassMask', 'ExpansionID')) {
-    if ($col -notin $tsRows[0].PSObject.Properties.Name) { throw "TransmogSet CSV missing '$col' -- aborting; $ForeverFile left untouched." }
+    if ($col -notin (Get-CsvColumns $tsRows)) { throw "TransmogSet CSV missing '$col' -- aborting; $ForeverFile left untouched." }
   }
 
   $L = [System.Collections.Generic.List[string]]::new()
@@ -1401,7 +1408,7 @@ function WType($it) {
   } else { $null }
 }
 function WCols($rows, [string]$table, [string[]]$cols) {
-  foreach ($c in $cols) { if ($c -notin $rows[0].PSObject.Properties.Name) { throw "$table CSV missing '$c' column — aborting." } }
+  foreach ($c in $cols) { if ($c -notin (Get-CsvColumns $rows)) { throw "$table CSV missing '$c' column — aborting." } }
 }
 
 # Full pipeline for $build → the { key -> @{ name; cat; rel; minInst; types } } row map (types keyed by
@@ -1597,7 +1604,7 @@ if ($Weapons -and $Forever) {
   if (-not $PSBoundParameters.ContainsKey('Product')) { $Product = 'wow_classic_beta' }
   if (-not $PSBoundParameters.ContainsKey('VersionPrefix')) { $VersionPrefix = '1.60.' }
   $fBuilds = (Invoke-WebRequest -Uri 'https://wago.tools/api/builds' -UseBasicParsing -ErrorAction Stop).Content | ConvertFrom-Json
-  $fList = @($fBuilds.$Product | Where-Object { $_ -and $_.version })
+  $fList = @($fBuilds.PSObject.Properties[$Product]?.Value | Where-Object { $_ -and $_.version })
   if ($fList.Count -eq 0) { throw "wago.tools has no builds for product '$Product'." }
   $fMatch = Select-WagoBuild $fList $Build $VersionPrefix $Product
   $Build = [string]$fMatch.version
@@ -1829,7 +1836,7 @@ if ($PtrDelta) {
   # Same integrity guards as the live path: expected schema + a row floor catch a
   # truncated/error response (HTML parsed as CSV, half-finished download).
   foreach ($col in @('ID', 'Name_lang', 'ClassMask', 'TransmogSetGroupID', 'ItemNameDescriptionID')) {
-    if ($col -notin $ptrRows[0].PSObject.Properties.Name) { throw "PTR TransmogSet CSV missing '$col' column — aborting." }
+    if ($col -notin (Get-CsvColumns $ptrRows)) { throw "PTR TransmogSet CSV missing '$col' column — aborting." }
   }
   if ($liveRows.Count -lt $MinRows -or $ptrRows.Count -lt $MinRows) {
     throw "TransmogSet under MinRows ($MinRows): live $($liveRows.Count), PTR $($ptrRows.Count) — incomplete download, aborting."
@@ -1968,8 +1975,10 @@ if ($PtrDelta) {
 if ($Weapons) {
   # Resolve the build (pin it — the bare endpoint serves PTR/beta too).
   $wBuilds = (Invoke-WebRequest -Uri 'https://wago.tools/api/builds' -UseBasicParsing -ErrorAction Stop).Content | ConvertFrom-Json
-  if (-not $Build) { $Build = $wBuilds.$Product[0].version }
-  $wMatch = $wBuilds.$Product | Where-Object { $_.version -eq $Build } | Select-Object -First 1
+  $wList = $wBuilds.PSObject.Properties[$Product]?.Value
+  if (-not $wList) { throw "wago.tools has no builds for product '$Product'." }
+  if (-not $Build) { $Build = @($wList)[0].version }
+  $wMatch = $wList | Where-Object { $_.version -eq $Build } | Select-Object -First 1
   $wDate  = if ($wMatch) { ($wMatch.created_at -split ' ')[0] } else { '' }
   Write-Host "Weapon sources against $Product build $Build $wDate" -ForegroundColor Cyan
 
@@ -2016,7 +2025,7 @@ if ($Weapons) {
 # (default 'wow' = live retail). The bare /csv endpoint serves the newest build
 # across ALL products — including the PTR — so always pin a real product build.
 $all = (Invoke-WebRequest -Uri 'https://wago.tools/api/builds' -UseBasicParsing -ErrorAction Stop).Content | ConvertFrom-Json
-$list = $all.$Product
+$list = $all.PSObject.Properties[$Product]?.Value
 if (-not $list) { throw "wago.tools has no builds for product '$Product'." }
 if (-not $Build) { $Build = $list[0].version }
 $match = $list | Where-Object { $_.version -eq $Build } | Select-Object -First 1
@@ -2048,7 +2057,7 @@ if (-not $rows) { throw 'No rows returned from wago.tools (TransmogSet).' }
 # Integrity: expected schema + a sane row floor guard against truncated / error
 # responses (e.g. an HTML error page parsed as CSV, or a half-finished download).
 foreach ($col in @('ID', 'Name_lang', 'ClassMask', 'TransmogSetGroupID', 'ItemNameDescriptionID')) {
-  if ($col -notin $rows[0].PSObject.Properties.Name) { throw "TransmogSet CSV is missing the '$col' column — unexpected response, aborting." }
+  if ($col -notin (Get-CsvColumns $rows)) { throw "TransmogSet CSV is missing the '$col' column — unexpected response, aborting." }
 }
 if ($rows.Count -lt $MinRows) { throw "TransmogSet returned only $($rows.Count) rows (< MinRows $MinRows) — likely an incomplete download, aborting." }
 
@@ -2157,8 +2166,8 @@ foreach ($file in $BodyFiles) {
       # its entries in one refresh — almost always a partial download, not a real
       # change. Leave that group as written and warn.
       if ($null -ne $body) {
-        $origN = ($orig | Where-Object { $_ -match '^\s*\{\s*id\s*=\s*\d+' }).Count
-        $newN  = ($body | Where-Object { $_ -match '^\s*\{\s*id\s*=\s*\d+' }).Count
+        $origN = @($orig | Where-Object { $_ -match '^\s*\{\s*id\s*=\s*\d+' }).Count
+        $newN  = @($body | Where-Object { $_ -match '^\s*\{\s*id\s*=\s*\d+' }).Count
         if ($origN -ge 10 -and $newN -lt ($origN / 2)) {
           Write-Warning "Group $curId '$curName' would shrink $origN -> $newN sets (>50%) — left unchanged."
           $body = $null
@@ -2177,8 +2186,8 @@ foreach ($file in $BodyFiles) {
     $out.Add($line); $i++
   }
 
-  $origSets += ($lines | Where-Object { $_ -match '^\s*\{\s*id\s*=\s*\d+' }).Count
-  $newSets  += ($out   | Where-Object { $_ -match '^\s*\{\s*id\s*=\s*\d+' }).Count
+  $origSets += @($lines | Where-Object { $_ -match '^\s*\{\s*id\s*=\s*\d+' }).Count
+  $newSets  += @($out   | Where-Object { $_ -match '^\s*\{\s*id\s*=\s*\d+' }).Count
   $results  += @{ Path = $file; Raw = $raw; Eol = $eol; Out = $out }
 }
 
