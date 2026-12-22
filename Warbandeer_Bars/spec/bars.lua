@@ -24,6 +24,16 @@ function bars.loadApi()
   return ns
 end
 
+-- Loads spellbook.lua (ns.WalkSpellbook, shared by capture.lua and restore.lua) into `ns`, with `env`
+-- as its call-time globals (C_SpellBook, Enum, ...). Absent keys fall through to the real _G.
+---@param ns table
+---@param env table?
+function bars.loadSpellbook(ns, env)
+  local chunk = assert(loadfile("Warbandeer_Bars/spellbook.lua"))
+  setfenv(chunk, setmetatable(env or {}, { __index = _G }))
+  chunk("Warbandeer_Bars", ns)
+end
+
 -- Loads capture.lua into a fresh namespace so the profile schema ns.Capture writes can be
 -- asserted without the client. Its load-time WoW touches (Constants.MacroConsts, the
 -- MAX_*_MACROS globals, C_SpecializationInfo) are all `and`/`or`-guarded, so the file loads
@@ -37,6 +47,7 @@ function bars.loadCapture(env)
   setfenv(chunk, setmetatable(env, { __index = _G }))
   -- Real bar geometry is read from live frames; the schema tests don't exercise it.
   local ns = { wow = { ReadActionBars = function() return {} end } }
+  bars.loadSpellbook(ns, env)
   chunk("Warbandeer_Bars", ns)
   return ns
 end
@@ -63,6 +74,7 @@ function bars.loadRestore(env)
   -- stand-in (override ns.Capture to record what it was asked for)
   ns.Capture = function() return { slots = {}, char = "Tester", specID = 250, spec = "Blood" } end
   ns.CurrentProfileKey = function() return "Tester" end
+  bars.loadSpellbook(ns, env)
   chunk("Warbandeer_Bars", ns)
   return ns
 end

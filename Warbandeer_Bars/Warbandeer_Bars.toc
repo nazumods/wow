@@ -13,6 +13,7 @@
 ## X-NUI-COMMANDS: /wbbars, /wbb
 
 init.lua
+spellbook.lua
 capture.lua
 restore.lua
 tracker.lua
