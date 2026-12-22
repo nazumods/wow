@@ -220,4 +220,86 @@ describe("Warbandeer_Bars restore", function()
       assert.same({ "spell", 42 }, bar.slots[SLOT])
     end)
   end)
+
+  describe("spellbook pickup fallback", function()
+    -- PickupSpell fails (a form-specific ability); the shared spellbook walk finds the item by id
+    -- and picks it up by index. The walker is spellbook.lua's, loaded by bars.loadRestore.
+    local function setupBook(items)
+      bar = bars.actionbars()
+      bar.env.Enum = { SpellBookSpellBank = { Player = 0 }, SpellBookItemType = { Flyout = 3 } }
+      bar.env.C_Spell.PickupSpell = function() end
+      bar.env.C_Spell.GetOverrideSpell = function(id) return id end
+      bar.env.C_SpellBook = {
+        GetNumSpellBookSkillLines = function() return 1 end,
+        GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = #items } end,
+        GetSpellBookItemType = function(si) return "spell", nil, items[si] end,
+        PickupSpellBookItem = function(si) bar.cursor = { "spell", items[si] } end,
+      }
+      ns = bars.loadRestore(bar.env)
+    end
+
+    it("picks the spell up by spellbook index when PickupSpell fails", function()
+      setupBook({ 100, 200, 300 })
+      restore({ { id = SLOT, type = "spell", index = 200 } })
+      assert.same({ "spell", 200 }, bar.slots[SLOT])
+    end)
+
+    it("leaves the slot empty when the spell is not in the spellbook", function()
+      setupBook({ 100, 300 })
+      restore({ { id = SLOT, type = "spell", index = 200 } })
+      assert.is_nil(bar.slots[SLOT])
+    end)
+
+    it("stops at the first match instead of picking up every copy", function()
+      setupBook({ 200, 200 })
+      local pickups = 0
+      local pickup = bar.env.C_SpellBook.PickupSpellBookItem
+      bar.env.C_SpellBook.PickupSpellBookItem = function(...) pickups = pickups + 1; return pickup(...) end
+      ns = bars.loadRestore(bar.env)
+      restore({ { id = SLOT, type = "spell", index = 200 } })
+      assert.are.equal(1, pickups)
+    end)
+  end)
+
+  describe("spellbook override and flyout maps", function()
+    -- One book: spell 100 (overridden to 150 while shapeshifted), a flyout (id 7) whose slot spell 200
+    -- is overridden to 250, and the flyout's own book entry at index 3.
+    local function setupBook(pickupable)
+      bar = bars.actionbars()
+      bar.env.Enum = { SpellBookSpellBank = { Player = 0 }, SpellBookItemType = { Flyout = 3 } }
+      bar.env.C_Spell.PickupSpell = function(id) if pickupable[id] then bar.cursor = { "spell", id } end end
+      bar.env.C_Spell.GetOverrideSpell = function(id) return id == 100 and 150 or id end
+      bar.env.GetFlyoutInfo = function() return "Drawer", "", 1, true end
+      bar.env.GetFlyoutSlotInfo = function() return 200, 250 end
+      bar.env.C_SpellBook = {
+        GetNumSpellBookSkillLines = function() return 1 end,
+        GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = 3 } end,
+        GetSpellBookItemType = function(si)
+          if si == 1 then return "spell", nil, 100 end
+          if si == 2 then return "spell", nil, 300 end
+          return 3, 7, nil
+        end,
+        PickupSpellBookItem = function(si) bar.cursor = { si == 3 and "flyout" or "spell", si == 3 and 7 or si } end,
+      }
+      ns = bars.loadRestore(bar.env)
+    end
+
+    it("maps a captured override id back to the base spell", function()
+      setupBook({ [100] = true })
+      restore({ { id = SLOT, type = "spell", index = 150 } })
+      assert.same({ "spell", 100 }, bar.slots[SLOT])
+    end)
+
+    it("maps a flyout slot's override id back to its base spell", function()
+      setupBook({ [200] = true })
+      restore({ { id = SLOT, type = "spell", index = 250 } })
+      assert.same({ "spell", 200 }, bar.slots[SLOT])
+    end)
+
+    it("restores a flyout slot by picking its spellbook entry up", function()
+      setupBook({})
+      restore({ { id = SLOT, type = "flyout", index = 7 } })
+      assert.same({ "flyout", 7 }, bar.slots[SLOT])
+    end)
+  end)
 end)

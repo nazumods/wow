@@ -12,6 +12,7 @@ local Frame = ui.Frame
 ---@field autoFocus boolean? whether to auto-focus when shown
 ---@field text string? initial text content
 ---@field cursorPosition number? initial cursor position
+---@field maxLetters number? cap on the number of characters the box accepts (0 or nil = no cap)
 ---@field placeholder string? muted prompt shown while the box is empty
 ---@field placeholderColor string|number[]? theme token or rgba for it (default "muted")
 ---@field placeholderInset number[]? {left, right} px insets (default {6, -4}) — align it with the typed text
@@ -20,6 +21,7 @@ local EditBox = Class(Frame, function(self)
   if self.multiline then self._widget:SetMultiLine(true) end
   if self.fontObj then self._widget:SetFontObject(self.fontObj) end
   self._widget:SetAutoFocus(self.autoFocus or false)
+  if self.maxLetters then self._widget:SetMaxLetters(self.maxLetters) end
   if self.placeholder then self:_buildPlaceholder() end
   if self.text then self:Text(self.text) end
   if self.cursorPosition then self._widget:SetCursorPosition(self.cursorPosition) end
@@ -88,6 +90,16 @@ function EditBox:Text(text)
   -- SetText fires OnTextChanged in game, but syncing here too means the prompt is right even when
   -- the caller has taken the script over, and at construction before any script can have run.
   self:_syncPlaceholder()
+  return self
+end
+
+---The most characters the box accepts; 0 means no cap (the engine default). Typing and pasting stop at
+---the cap. Set it before `Text()` if a long programmatic value must not exceed it.
+---@param n number?
+---@return number|EditBox
+function EditBox:MaxLetters(n)
+  if n == nil then return self._widget:GetMaxLetters() end
+  self._widget:SetMaxLetters(n)
   return self
 end
 

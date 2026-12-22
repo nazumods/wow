@@ -182,4 +182,51 @@ describe("shareable outfits", function()
       assert.equal(0, decoded[INVSLOT_OFFHAND].appearanceID)
     end)
   end)
+
+  -- #1039: the paste field's cap. Sized from measured shapes, and arranged so an over-long paste is an
+  -- error rather than a silently shortened outfit.
+  describe("OutfitInputTooLong", function()
+    local function ids(digits)
+      local t = {}
+      for i = 1, 17 do t[i] = ("9"):rep(digits) end
+      return t
+    end
+
+    it("accepts the real shift-clicked link (113 characters)", function()
+      local link = "|cffffd100|Htransmogcustomset:1094:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0|h[Outfit]|h|r"
+      assert.is_false(ns.OutfitInputTooLong(link))
+    end)
+
+    it("accepts a link with 7-digit ids and a 60-character name, pipes escaped as pasted", function()
+      local link = "|cffffd100|Htransmogcustomset:" .. table.concat(ids(7), ":") .. "|h[" .. ("n"):rep(60) .. "]|h|r"
+      local pasted = link:gsub("|", "||")
+      assert.is_true(#pasted < ns.OUTFIT_INPUT_MAX)
+      assert.is_false(ns.OutfitInputTooLong(pasted))
+    end)
+
+    it("accepts the longest /customset string (17 ids of 11 characters)", function()
+      local s = "/customset v1 " .. table.concat(ids(11), ",")
+      assert.equal(14 + 17 * 11 + 16, #s)
+      assert.is_false(ns.OutfitInputTooLong(s))
+    end)
+
+    it("accepts exactly the limit and rejects one over", function()
+      assert.is_false(ns.OutfitInputTooLong(("x"):rep(ns.OUTFIT_INPUT_MAX)))
+      assert.is_true(ns.OutfitInputTooLong(("x"):rep(ns.OUTFIT_INPUT_MAX + 1)))
+    end)
+
+    it("catches what a field capped one above the limit leaves of a long paste", function()
+      local cut = ("x"):rep(ns.OUTFIT_INPUT_MAX + 1) -- the field truncates any longer paste to this
+      assert.is_true(ns.OutfitInputTooLong(cut))
+    end)
+
+    it("counts characters, not bytes", function()
+      assert.is_false(ns.OutfitInputTooLong(("é"):rep(ns.OUTFIT_INPUT_MAX))) -- 2 bytes each
+      assert.is_true(ns.OutfitInputTooLong(("é"):rep(ns.OUTFIT_INPUT_MAX + 1)))
+    end)
+
+    it("is false for nil and non-strings", function()
+      assert.is_false(ns.OutfitInputTooLong(nil))
+    end)
+  end)
 end)
