@@ -289,6 +289,52 @@ describe("Warbandeer_Bars capture", function()
     end)
   end)
 
+  describe("spell overrides", function()
+    -- A spellbook with spell 100 (overridden to 150 in a form) and a flyout (id 7) whose slot spell
+    -- 200 is overridden to 250. A bar holding the override ids is captured as the base spells.
+    local function captureWithBook(actions)
+      local ns = bars.loadCapture{
+        GetActionInfo = function(i)
+          local a = actions[i]
+          if not a then return nil end
+          return a.type, a.index, a.subType
+        end,
+        Enum = { SpellBookSpellBank = { Player = 0 }, SpellBookItemType = { Flyout = 3 } },
+        C_Spell = { GetOverrideSpell = function(id) return id == 100 and 150 or id end },
+        GetFlyoutInfo = function() return "Drawer", "", 1, true end,
+        GetFlyoutSlotInfo = function() return 200, 250 end,
+        C_SpellBook = {
+          GetNumSpellBookSkillLines = function() return 1 end,
+          GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = 2 } end,
+          GetSpellBookItemType = function(si)
+            if si == 1 then return "spell", nil, 100 end
+            return 3, 7, nil
+          end,
+        },
+        UnitName = function() return "Lurias" end,
+        UnitGUID = function() return "Player-1-AAA" end,
+        UnitClass = function() return "Mage", "MAGE", 8 end,
+        UnitLevel = function() return 80 end,
+        GetRealmName = function() return "Draenor" end,
+        GetCurrentBindingSet = function() return 1 end,
+        time = function() return 1700000000 end,
+      }
+      return slotsById(ns.Capture({ bars = true }))
+    end
+
+    it("stores the base spell for a slot holding a form override", function()
+      assert.equal(100, captureWithBook({ [1] = { type = "spell", index = 150 } })[1].index)
+    end)
+
+    it("stores the base spell for a slot holding a flyout member's override", function()
+      assert.equal(200, captureWithBook({ [1] = { type = "spell", index = 250 } })[1].index)
+    end)
+
+    it("leaves a spell with no override alone", function()
+      assert.equal(300, captureWithBook({ [1] = { type = "spell", index = 300 } })[1].index)
+    end)
+  end)
+
   it("stamps the profile as schema v3", function()
     assert.equal(3, capture({}).version)
   end)

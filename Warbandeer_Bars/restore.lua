@@ -27,50 +27,33 @@ end
 -- stored override IDs (e.g. Bear Swipe captured in shapeshift form).
 local function BuildSpellbookMaps()
   local overrides, flyouts = {}, {}
-  if not (C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines) then return overrides, flyouts end
-  for idx = 1, C_SpellBook.GetNumSpellBookSkillLines() do
-    local info = C_SpellBook.GetSpellBookSkillLineInfo(idx)
-    if info then
-      for i = 1, info.numSpellBookItems do
-        local si = info.itemIndexOffset + i
-        local spellType, id, spellId = C_SpellBook.GetSpellBookItemType(si, Enum.SpellBookSpellBank.Player)
-        if spellId then
-          local ovr = C_Spell.GetOverrideSpell(spellId)
-          if ovr and ovr ~= spellId then overrides[spellId] = ovr; overrides[ovr] = spellId end
-        elseif spellType == Enum.SpellBookItemType.Flyout then
-          local _, _, numSlots, isKnown = GetFlyoutInfo(id)
-          if isKnown and numSlots > 0 then
-            for k = 1, numSlots do
-              local sid, ovr = GetFlyoutSlotInfo(id, k)
-              if sid and ovr and ovr ~= sid then overrides[sid] = ovr; overrides[ovr] = sid end
-            end
-          end
-          if not flyouts[id] then flyouts[id] = { si, Enum.SpellBookSpellBank.Player } end
+  ns.WalkSpellbook(function(si, spellType, id, spellId)
+    if spellId then
+      local ovr = C_Spell.GetOverrideSpell(spellId)
+      if ovr and ovr ~= spellId then overrides[spellId] = ovr; overrides[ovr] = spellId end
+    elseif spellType == Enum.SpellBookItemType.Flyout then
+      local _, _, numSlots, isKnown = GetFlyoutInfo(id)
+      if isKnown and numSlots > 0 then
+        for k = 1, numSlots do
+          local sid, ovr = GetFlyoutSlotInfo(id, k)
+          if sid and ovr and ovr ~= sid then overrides[sid] = ovr; overrides[ovr] = sid end
         end
       end
+      if not flyouts[id] then flyouts[id] = { si, Enum.SpellBookSpellBank.Player } end
     end
-  end
+  end)
   return overrides, flyouts
 end
 
 -- Walk the player's spellbook, calling match(sid) per item; pick up + return true on
--- the first truthy match (nil-guards absent spellbook API on some clients).
+-- the first truthy match.
 local function pickupSpellFromBookWhere(match)
-  if not (C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines) then return false end
-  for idx = 1, C_SpellBook.GetNumSpellBookSkillLines() do
-    local info = C_SpellBook.GetSpellBookSkillLineInfo(idx)
-    if info then
-      for i = 1, info.numSpellBookItems do
-        local si = info.itemIndexOffset + i
-        local _, _, sid = C_SpellBook.GetSpellBookItemType(si, Enum.SpellBookSpellBank.Player)
-        if sid and match(sid) then
-          PickupSpellBookItem(si, Enum.SpellBookSpellBank.Player)
-          return true
-        end
-      end
+  return ns.WalkSpellbook(function(si, _, _, sid)
+    if sid and match(sid) then
+      PickupSpellBookItem(si, Enum.SpellBookSpellBank.Player)
+      return true
     end
-  end
-  return false
+  end)
 end
 
 -- PickupSpell fails for some valid spells (e.g. form-specific druid abilities); fall
