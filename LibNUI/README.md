@@ -1179,6 +1179,7 @@ Inherits `Frame`. Uses `InputBoxTemplate`. Auto-focus is off by default.
 | `fontObj`        | object | Font object                         |
 | `autoFocus`      | bool   | Focus on creation (default `false`) |
 | `cursorPosition` | number | Initial cursor position             |
+| `maxLetters`     | number | Most characters the box accepts (default: no cap) |
 | `scripts`        | table  | Additional scripts                  |
 | `placeholder`    | string | Muted prompt shown while the box is empty |
 | `placeholderColor` | string / rgba | Its colour (default `"muted"`) |
@@ -1195,6 +1196,7 @@ Pre-registered scripts: `OnEditFocusLost`, `OnEnterPressed`, `OnEscapePressed`, 
 | `HighlightText(s, e)`| Highlight a range (whole text if no args)         |
 | `Font(fontInfo)`     | Get/set the font as a `{path, size[, flags]}` tuple |
 | `Placeholder(text)`  | Get/set the prompt; builds it on first use        |
+| `MaxLetters(n)`      | Get/set the character cap (`0` = no cap)          |
 
 The placeholder is parented to the EditBox itself rather than any framing box, so it sits on
 exactly the edge the typed text will land on, and it shows whenever the box is empty — focused or
