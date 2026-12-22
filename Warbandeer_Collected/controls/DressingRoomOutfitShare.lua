@@ -45,6 +45,9 @@ function DressingRoom:_buildShare(controls)
   -- Same inset as the outfit row's name field, so the two boxes' text sits on one left edge.
   self._shareField = EditBox:new{
     parent = box, position = { TopLeft = {6, -1}, BottomRight = {-4, 1} },
+    -- One above the real limit, so a longer paste (silently cut by the client) still reads as too long
+    -- on import instead of as a shortened, wrong outfit (see ns.OutfitInputTooLong, #1039).
+    maxLetters = ns.OUTFIT_INPUT_MAX + 1,
   }
   -- Parented to the EditBox, not its framing box, so the prompt sits on the same left edge the
   -- typed text will appear on rather than a hand-guessed approximation of the template's inset.
@@ -166,6 +169,11 @@ end
 ---@param str string?
 ---@param title string?
 function DressingRoom:ImportOutfit(str, title)
+  if ns.OutfitInputTooLong(str or self._shareField:Text()) then
+    ns.Print(("Couldn't read that: it's longer than %d characters, so it was cut off or isn't an outfit."):format(
+      ns.OUTFIT_INPUT_MAX))
+    return
+  end
   local pasted = str or self:_pastedOutfit()
   local list, err = ns.ParseOutfitInput(pasted)
   if not list then

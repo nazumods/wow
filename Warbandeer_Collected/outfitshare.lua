@@ -23,6 +23,8 @@ local GetListFromHyperlink = C_TransmogCollection.GetItemTransmogInfoListFromCus
 ---@field OutfitHyperlink fun(list: table[]): string?, string?
 ---@field PostOutfitToChat fun(list: table[]): boolean, string?
 ---@field ParseOutfitInput fun(str: string): table[]?, string?
+---@field OUTFIT_INPUT_MAX number  most characters a pasted outfit (string or link) can have
+---@field OutfitInputTooLong fun(str: string?): boolean
 
 ---Turn a composed look into the one that should go on the wire: every slot the preview renders
 ---**bare** gets that slot's hide visual instead of `0` (#666). Mutates and returns `list`, like
@@ -96,6 +98,24 @@ function ns.PostOutfitToChat(list)
   if not link then return false, err end
   if not ChatFrameUtil.InsertLink(link) then ChatFrameUtil.OpenChat(link) end
   return true
+end
+
+-- The longest paste that can be a real outfit (#1039). Measured, not guessed: a shift-clicked link is
+-- 113 characters (outfitcodec_spec, "as measured in game"); a `/customset v1` string is at most 217
+-- (14-character prefix, 17 ids of up to 11 characters, 16 commas); and 255 is Blizzard's own chat
+-- limit (`ChatFrameEditBoxTemplate` visibleBytes), so anything copied out of chat fits.
+ns.OUTFIT_INPUT_MAX = 255
+
+---Whether `str` is longer than any outfit can be, counted in characters (not bytes: a link carries the
+---outfit's name, which may be multi-byte). The paste field is capped one character ABOVE the limit so
+---that a longer paste, which the client truncates silently, still arrives over it: a cut-off string
+---can otherwise still parse, with its last id shortened into a different, valid-looking outfit.
+---@param str string?
+---@return boolean
+function ns.OutfitInputTooLong(str)
+  if type(str) ~= "string" or #str <= ns.OUTFIT_INPUT_MAX then return false end
+  local _, continuation = str:gsub("[\128-\191]", "")
+  return #str - continuation > ns.OUTFIT_INPUT_MAX
 end
 
 ---Decode whatever the user pasted — a `/customset v1 …` command, a bare `v1 …` payload, or a
