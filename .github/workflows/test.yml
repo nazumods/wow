@@ -148,6 +148,10 @@ jobs:
         shell: pwsh
         run: Invoke-Pester -Path Tooling/tests/update-static-data.Tests.ps1 -CI
 
+      - name: update-static-data.ps1 icon pack, run twice
+        shell: pwsh
+        run: ./Tooling/tests/update-static-data.icons.test.ps1
+
       - name: lint-stale-ids.ps1 missing tables
         shell: pwsh
         run: ./Tooling/tests/lint-stale-ids.missing-table.test.ps1

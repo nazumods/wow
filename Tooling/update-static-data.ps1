@@ -107,6 +107,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
 # Identify ourselves to wago.tools on every request (same UA as the Collected generator
 # and Tooling/lint-stale-ids.ps1), so the suite's automated traffic is attributable.
 $PSDefaultParameterValues['Invoke-WebRequest:UserAgent'] = 'Warbandeer-suite-ci (github.com/nazumods/wow)'
@@ -119,8 +120,11 @@ $RequiredColumns = @{
 }
 
 function Assert-Columns($rows, [string]$table) {
+  # `$rows[0]` throws on an empty result under strict mode, which would hide the real message below.
+  $first = $rows | Select-Object -First 1
+  $have = if ($first) { $first.PSObject.Properties.Name } else { @() }
   foreach ($col in $RequiredColumns[$table]) {
-    if ($col -notin $rows[0].PSObject.Properties.Name) {
+    if ($col -notin $have) {
       throw "$table CSV is missing the '$col' column — DB2 schema changed, aborting."
     }
   }
@@ -197,7 +201,9 @@ function Read-IconBlob([string]$path) {
       # empty entries: an empty entry means "the CDN has no such icon", and quietly
       # inventing those would refetch nothing and rewrite the same broken file forever.
       if ($offset + $len -gt $bytes.Length) { return @{} }
-      $map[$name] = if ($len -eq 0) { [byte[]]@() } else { [byte[]]$bytes[$offset..($offset + $len - 1)] }
+      # Statements, not an `if` expression: the pipeline unrolls an empty array out of an expression to $null,
+      # and a zero-length entry ("the CDN has no such icon") must stay a byte[] so `.Length` works in strict mode.
+      if ($len -eq 0) { $map[$name] = [byte[]]@() } else { $map[$name] = [byte[]]$bytes[$offset..($offset + $len - 1)] }
     }
   } finally { $reader.Dispose() }
   return $map
@@ -247,7 +253,9 @@ function Get-IconImage([string]$name) {
     # A 404 is the ONE expected miss — the CDN genuinely carries no image under this name (the
     # spaced names above are all 404s today). Record it as a zero-length entry: a real, permanent
     # absence a rerun should not retry.
-    if ($_.Exception.Response.StatusCode.value__ -eq 404) { return , [byte[]]@() }
+    # (`Response` is absent from a transport exception, hence the PSObject lookup under strict mode.)
+    $response = $_.Exception.PSObject.Properties['Response']
+    if ($response -and $response.Value -and $response.Value.StatusCode.value__ -eq 404) { return , [byte[]]@() }
     # Anything else — a 5xx, a 429, a timeout, a DNS/connection failure with no response at all —
     # is a TRANSPORT problem, not a missing icon. Baking it as a zero-length entry would poison
     # this name permanently: Read-IconBlob reuses zero-length entries without retrying, and a
@@ -291,7 +299,7 @@ function Select-WagoBuild($List, [string]$Build, [string]$VersionPrefix, [string
 
 # --- 1. Resolve the build to pull ------------------------------------------
 $all = (Get-Cached 'builds' 'https://wago.tools/api/builds' 60) | ConvertFrom-Json
-$list = $all.$Product
+$list = if ($all.PSObject.Properties[$Product]) { $all.$Product }
 if (-not $list) { throw "wago.tools has no builds for product '$Product'." }
 $match = Select-WagoBuild $list $Build $VersionPrefix $Product
 $Build = $match.version
@@ -507,8 +515,8 @@ if ($missingIds.Count -gt 0) {
 if (Test-Path -LiteralPath $OutFile) {
   $prev = (Get-Content -LiteralPath $OutFile -Raw) | ConvertFrom-Json
   foreach ($t in @(
-    @{ label = 'currencies';   prev = $prev.currencies;   now = $currencies.Count }
-    @{ label = 'achievements'; prev = $prev.achievements; now = $achievements.Count }
+    @{ label = 'currencies';   prev = $prev.PSObject.Properties['currencies']?.Value;   now = $currencies.Count }
+    @{ label = 'achievements'; prev = $prev.PSObject.Properties['achievements']?.Value; now = $achievements.Count }
   )) {
     # A table absent from the previous bundle is a newly added one, not a 100% deletion.
     if (-not $t.prev) { continue }
