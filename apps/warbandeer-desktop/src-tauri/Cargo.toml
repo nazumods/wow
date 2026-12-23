@@ -1,6 +1,6 @@
 [package]
 name = "warbandeer-desktop"
-version = "0.2.19"
+version = "0.2.20"
 description = "Desktop companion for the Warbandeer addon suite"
 authors = ["Nazuraki"]
 edition = "2021"
